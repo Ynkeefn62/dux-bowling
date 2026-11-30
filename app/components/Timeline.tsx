@@ -19,11 +19,11 @@ const STEPS: Step[] = [
     title: 'Patents filed',
     state: 'done',
     body:
-      'Two provisional patent applications are on file with the United States Patent and Trademark Office. The first, filed October 7, 2026, covers the machine and the mechanism that places pins one at a time into any commanded pattern. The second, filed in November 2026, extends the idea to every form of bowling, so one pinsetter can set whichever game a lane is running.',
+      'Two provisional patent applications are on file with the United States Patent and Trademark Office. The first, filed October 7, 2026, covers the machine and the mechanism that places pins one at a time into any commanded pattern. The second, filed November 30, 2026, extends the idea to every form of bowling, so one pinsetter can set whichever game a lane is running.',
   },
   {
     n: 'Stage 03',
-    when: 'Expected Q4 2026',
+    when: 'Expected 1H 2027',
     title: 'Prototype build',
     state: 'now',
     body:
@@ -31,7 +31,7 @@ const STEPS: Step[] = [
   },
   {
     n: 'Stage 04',
-    when: 'Expected Q1 2027',
+    when: 'Expected 2H 2027',
     title: 'Pilot installs',
     state: 'next',
     body:
@@ -39,7 +39,7 @@ const STEPS: Step[] = [
   },
   {
     n: 'Stage 05',
-    when: 'Expected Q3 2027',
+    when: 'Expected 2028',
     title: 'Rollout',
     state: 'next',
     body:
@@ -47,7 +47,7 @@ const STEPS: Step[] = [
   },
   {
     n: 'Stage 06',
-    when: '2028 and beyond',
+    when: '2029 and beyond',
     title: 'Every game',
     state: 'next',
     body:

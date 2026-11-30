@@ -62,9 +62,9 @@ export default function InvestorsPage() {
           </h2>
           <hr className="rule" />
           <p className="lede">
-            The machine chart compares duckpin pinsetters, the first market we are entering. Switch between the
-            machine and the platform, then tap any competitor to see where they sit and why. The detail stays put
-            until you tap another, and each links out to that company&apos;s own product page.
+            The machine chart places the pinsetters behind every form of bowling by how many games they serve and
+            how true their pin action is. Switch between the machine and the platform, then tap any number on the
+            chart or in the list to see where it sits and why, with a link to the source.
           </p>
           <div style={{ marginTop: 20 }}>
             <Positioning />
