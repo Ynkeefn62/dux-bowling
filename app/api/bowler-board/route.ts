@@ -1,16 +1,33 @@
 import { NextResponse } from 'next/server';
 import { selectRows, supabaseReady } from '../../lib/supabase';
+import { GAME_KEYS } from '../../lib/games';
 
 export const dynamic = 'force-dynamic';
 
-type Row = { display_name: string; home_alley: string | null; created_at: string };
+type Row = { display_name: string; home_alley: string | null; created_at: string; games_bowled: string[] | null };
+type Vote = { games_want: string[] | null };
+
+const empty = () => Object.fromEntries(GAME_KEYS.map((k) => [k, 0])) as Record<string, number>;
 
 export async function GET() {
-  if (!supabaseReady()) return NextResponse.json({ ok: true, board: [], count: 0 });
-  const { ok, rows } = await selectRows<Row>(
-    'bowler_signups',
-    'select=display_name,home_alley,created_at&show_on_board=eq.true&status=eq.confirmed&order=created_at.desc&limit=200'
-  );
-  if (!ok) return NextResponse.json({ ok: true, board: [], count: 0 });
-  return NextResponse.json({ ok: true, board: rows, count: rows.length });
+  if (!supabaseReady()) return NextResponse.json({ ok: true, board: [], count: 0, tally: empty(), voters: 0 });
+  const [board, votes] = await Promise.all([
+    selectRows<Row>(
+      'bowler_signups',
+      'select=display_name,home_alley,created_at,games_bowled&show_on_board=eq.true&status=eq.confirmed&order=created_at.desc&limit=200'
+    ),
+    // Every confirmed vote counts toward the tally, including people who chose not to show their name.
+    selectRows<Vote>('bowler_signups', 'select=games_want&status=eq.confirmed&limit=5000'),
+  ]);
+  const tally = empty();
+  let voters = 0;
+  if (votes.ok) {
+    for (const v of votes.rows) {
+      const list = (v.games_want ?? []).filter((k) => k in tally);
+      if (list.length) voters++;
+      for (const k of list) tally[k]++;
+    }
+  }
+  const rows = board.ok ? board.rows : [];
+  return NextResponse.json({ ok: true, board: rows, count: rows.length, tally, voters });
 }

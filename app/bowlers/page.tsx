@@ -3,7 +3,7 @@ import BowlerSignup from './BowlerSignup';
 
 export const metadata: Metadata = {
   title: 'For bowlers — Dux Bowling',
-  description: 'Build an avatar, track every ball you throw, and put your name on the lane.',
+  description: 'Vote for the game you want on your lane, build an avatar, and track every ball you throw.',
 };
 
 export default function BowlersPage() {
@@ -13,12 +13,13 @@ export default function BowlersPage() {
         <div className="wrap">
           <p className="eyebrow">For bowlers</p>
           <h1 className="stripe sec" style={{ fontSize: 'clamp(30px,6vw,46px)' }}>
-            Bowl like it&apos;s 2026
+            Bowl the game you love
           </h1>
           <hr className="rule" />
           <p className="lede">
-            Duckpin is the hardest, most charming game in bowling — and it has been stuck with chalkboard-era
-            tech for fifty years. On a Dux lane, every ball you throw becomes something.
+            Most bowlers only ever get to play whatever game their nearest house was built for. We are building a
+            pinsetter that lets the lane change games, starting with duckpin and tenpin, and on a Dux lane every
+            ball you throw becomes something. Tell us which games you want, and the board below keeps count.
           </p>
         </div>
       </section>
@@ -93,15 +94,16 @@ export default function BowlersPage() {
       </section>
 
       <section>
-        <div className="wrap" style={{ maxWidth: 860 }}>
+        <div className="wrap" style={{ maxWidth: 860 }} id="signup">
           <p className="eyebrow">Add your name</p>
           <h2 className="stripe sec" style={{ fontSize: 'clamp(22px,4.4vw,32px)' }}>
-            Put your name on the lane
+            Vote for your game
           </h2>
           <hr className="rule" />
           <p className="lede">
-            We will tell you the moment there is a Dux lane near you — and the more names we have, the easier it
-            is to convince an alley to host the first machine.
+            Pick the games you bowl and the ones you would like to try. We will tell you the moment there is a
+            Dux lane near you, and the more names we have, the easier it is to convince an alley to host the
+            first machine.
           </p>
           <div style={{ marginTop: 26 }}>
             <BowlerSignup />

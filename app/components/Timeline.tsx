@@ -15,11 +15,11 @@ const STEPS: Step[] = [
   },
   {
     n: 'Stage 02',
-    when: 'October 2026',
-    title: 'Patent filed',
+    when: 'Oct and Nov 2026',
+    title: 'Patents filed',
     state: 'done',
     body:
-      'A provisional patent application covering the configurable distributor and the machine was filed with the United States Patent and Trademark Office on October 7, 2026. It secures our priority date on the mechanism that places pins one at a time into any commanded pattern, and starts the twelve-month window to file the full utility application.',
+      'Two provisional patent applications are on file with the United States Patent and Trademark Office. The first, filed October 7, 2026, covers the machine and the mechanism that places pins one at a time into any commanded pattern. The second, filed in November 2026, extends the idea to every form of bowling, so one pinsetter can set whichever game a lane is running.',
   },
   {
     n: 'Stage 03',
@@ -27,7 +27,7 @@ const STEPS: Step[] = [
     title: 'Prototype build',
     state: 'now',
     body:
-      'Fabrication quotes are in hand with a Frederick, Maryland machine shop. We build and prove each sub-assembly on its own, starting with the pin distribution system — the core of the machine — before assembling the full pinsetter.',
+      'A manufacturing partner with tenpin pinsetter experience is planning the build. We prove each sub-assembly on its own, starting with the pin distribution system, the core of the machine, before assembling the full pinsetter. The first prototype runs duckpin and tenpin.',
   },
   {
     n: 'Stage 04',
@@ -35,7 +35,7 @@ const STEPS: Step[] = [
     title: 'Pilot installs',
     state: 'next',
     body:
-      'We are looking for alleys to pilot the Dux Setter on a few lanes — supported, and shaped by their feedback. This is where operators come in, and where we prove the machine holds up in live play.',
+      'We are looking for duckpin and tenpin houses to pilot the Dux Setter on a few lanes, supported and shaped by their feedback. This is where operators come in, and where we prove the machine holds up in live play.',
   },
   {
     n: 'Stage 05',
@@ -43,15 +43,15 @@ const STEPS: Step[] = [
     title: 'Rollout',
     state: 'next',
     body:
-      'Full machines plus the software platform, with parts you can order and service any automation tech can perform. New duckpin lanes become buildable again for the first time in fifty years.',
+      'Full machines for duckpin and tenpin plus the software platform, with parts you can order and service any automation tech can perform. New duckpin lanes become buildable again for the first time in fifty years.',
   },
   {
     n: 'Stage 06',
     when: '2028 and beyond',
-    title: 'Expansion',
+    title: 'Every game',
     state: 'next',
     body:
-      'Beyond the surviving duckpin houses, we take the game to ten-pin centers. Duckpin runs on the same lane dimensions as ten-pin, so a house can convert lanes without construction — which means the sport can grow into parts of the country that have never had the chance to play it.',
+      'Candlepin, five-pin, rubber band duckpin, nine-pin and Texas nine-pin join duckpin and tenpin. A house can offer the game its bowlers want on each lane, and switch lanes between games for leagues, tournaments and events.',
   },
 ];
 

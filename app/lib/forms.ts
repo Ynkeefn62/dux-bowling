@@ -1,5 +1,6 @@
 // One place that knows what each form collects, how to render it in an email,
 // and where it lives in the database.
+import { gameName } from './games';
 
 export type Kind = 'alley' | 'bowler' | 'investor';
 
@@ -25,14 +26,19 @@ export const LABELS: Record<Kind, [string, string][]> = {
     ['phone', 'Phone'],
     ['alley_name', 'Alley'],
     ['location', 'City / state'],
+    ['games_now', 'Games and lanes today'],
+    ['games_now_other', 'Other games or notes'],
     ['years', 'Years as owner or operator'],
-    ['duckpin_lanes', 'Duckpin lanes'],
-    ['tenpin_lanes', 'Ten-pin lanes'],
-    ['satisfaction', 'Sherman satisfaction (1-10)'],
+    ['satisfaction', 'Pinsetter satisfaction (1-10)'],
+    ['machines_now', 'Pinsetters they run'],
     ['third_party', 'Third-party entertainment or scoring system'],
     ['maintenance', 'Servicing and maintenance'],
-    ['like_dislike', 'Likes and dislikes about the Sherman'],
+    ['like_dislike', 'Likes and dislikes about their pinsetters'],
     ['one_feature', 'One feature they would add'],
+    ['games_add', 'Games they would offer'],
+    ['first_add', 'Game they would add first'],
+    ['switch_use', 'How they would use switching lanes'],
+    ['switch_concerns', 'What would make switching worth it, or worry them'],
     ['experience', 'Experience running the alley'],
     ['downtime', 'Downtime'],
     ['leagues', 'Leagues and tournaments'],
@@ -48,6 +54,8 @@ export const LABELS: Record<Kind, [string, string][]> = {
     ['name', 'Name'],
     ['email', 'Email'],
     ['home_alley', 'Home alley'],
+    ['games_bowled', 'Games they bowl'],
+    ['games_want', 'Games they want on their lane'],
     ['frequency', 'How often they bowl'],
     ['leagues', 'Bowls in leagues'],
     ['tournaments', 'Bowls in tournaments'],
@@ -76,9 +84,22 @@ export const esc = (v: unknown) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
-const pretty = (v: unknown) => {
+const GAME_FIELDS = new Set(['games_add', 'games_bowled', 'games_want', 'first_add']);
+
+const pretty = (v: unknown, key?: string) => {
   if (v === true) return 'Yes';
   if (v === false) return 'No';
+  if (key === 'first_add' && v === 'none') return 'None, would keep current games';
+  if (Array.isArray(v)) return esc(v.map((x) => (key && GAME_FIELDS.has(key) ? gameName(String(x)) : String(x))).join(', '));
+  if (key === 'first_add') return esc(gameName(String(v)));
+  if (v && typeof v === 'object') {
+    // games_now: { duckpin: 12, tenpin: 24 } -> "Duckpin: 12 lanes, Tenpin: 24 lanes"
+    return esc(
+      Object.entries(v as Record<string, unknown>)
+        .map(([k, n]) => `${gameName(k)}: ${n} lane${Number(n) === 1 ? '' : 's'}`)
+        .join(', ')
+    );
+  }
   return esc(v).replace(/\n/g, '<br/>');
 };
 
@@ -87,13 +108,14 @@ export function renderAnswers(kind: Kind, row: Record<string, unknown>): string 
   const rows = LABELS[kind]
     .filter(([k]) => {
       const v = row[k];
+      if (Array.isArray(v) && !v.length) return false;
       return v !== null && v !== undefined && v !== '' && !(typeof v === 'number' && Number.isNaN(v));
     })
     .map(
       ([k, label]) =>
         `<tr>
            <td style="padding:8px 14px 8px 0;vertical-align:top;color:#5a6285;font-size:12px;width:210px">${label}</td>
-           <td style="padding:8px 0;vertical-align:top;color:#141a30;font-size:14px">${pretty(row[k])}</td>
+           <td style="padding:8px 0;vertical-align:top;color:#141a30;font-size:14px">${pretty(row[k], k)}</td>
          </tr>`
     )
     .join('');
@@ -105,7 +127,7 @@ const SHELL = (title: string, intro: string, inner: string, cta?: { href: string
   <div style="max-width:640px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e0d8c8">
     <div style="background:#141a30;padding:22px 26px">
       <div style="color:#e8834a;font-size:26px;font-weight:700;letter-spacing:4px">DUX BOWLING</div>
-      <div style="color:#8b93b8;font-size:11px;letter-spacing:2px;margin-top:4px">THE DUCKPIN PINSETTER, REINVENTED</div>
+      <div style="color:#8b93b8;font-size:11px;letter-spacing:2px;margin-top:4px">ONE PINSETTER. EVERY WAY TO BOWL.</div>
     </div>
     <div style="padding:26px">
       <h1 style="margin:0 0 10px;font-size:20px;color:#141a30">${title}</h1>

@@ -8,11 +8,11 @@ const SITE = process.env.SITE_URL || 'https://duxbowling.com';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: {
-    default: 'Dux Bowling — The Duckpin Pinsetter, Reinvented',
+    default: 'Dux Bowling — One Pinsetter, Every Way to Bowl',
     template: '%s — Dux Bowling',
   },
   description:
-    'A modern freestanding duckpin pinsetter that sets any pin configuration on command, and turns every lane into a connected game platform.',
+    'One pinsetter for every way to bowl: duckpin, tenpin, candlepin, five-pin, nine-pin and more. It sets any pin configuration on command and turns every lane into a connected game platform.',
   applicationName: 'Dux Bowling',
   icons: {
     icon: [
@@ -25,14 +25,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     siteName: 'Dux Bowling',
-    title: 'Dux Bowling — The Duckpin Pinsetter, Reinvented',
-    description: 'The first new freestanding duckpin pinsetter since 1973.',
+    title: 'Dux Bowling — One Pinsetter, Every Way to Bowl',
+    description: 'One machine for duckpin, tenpin, candlepin, five-pin, nine-pin and more.',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Dux Bowling' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Dux Bowling — The Duckpin Pinsetter, Reinvented',
-    description: 'The first new freestanding duckpin pinsetter since 1973.',
+    title: 'Dux Bowling — One Pinsetter, Every Way to Bowl',
+    description: 'One machine for duckpin, tenpin, candlepin, five-pin, nine-pin and more.',
     images: ['/og-image.png'],
   },
 };
@@ -55,7 +55,7 @@ const ORG_JSONLD = {
   image: `${SITE}/og-image.png`,
   email: 'andrew@duxbowling.com',
   address: { '@type': 'PostalAddress', addressLocality: 'Middletown', addressRegion: 'MD', addressCountry: 'US' },
-  description: 'Builder of the first new freestanding duckpin pinsetter since 1973.',
+  description: 'Builder of one pinsetter for every form of bowling, starting with duckpin and tenpin.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

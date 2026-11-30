@@ -1,7 +1,9 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import GameChips from '../components/GameChips';
+import { GAME_LIST, GameKey, gameName } from '../lib/games';
 
-type BoardRow = { display_name: string; home_alley: string | null; created_at: string };
+type BoardRow = { display_name: string; home_alley: string | null; created_at: string; games_bowled?: string[] | null };
 
 export default function BowlerSignup() {
   const [name, setName] = useState('');
@@ -11,6 +13,10 @@ export default function BowlerSignup() {
   const [frequency, setFrequency] = useState('');
   const [leagues, setLeagues] = useState('');
   const [tournaments, setTournaments] = useState('');
+  const [bowled, setBowled] = useState<GameKey[]>([]);
+  const [want, setWant] = useState<GameKey[]>([]);
+  const [tally, setTally] = useState<Record<string, number>>({});
+  const [voters, setVoters] = useState(0);
   const [bad, setBad] = useState<Record<string, boolean>>({});
   const [show, setShow] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -24,6 +30,8 @@ export default function BowlerSignup() {
       const res = await fetch('/api/bowler-board', { cache: 'no-store' });
       const j = await res.json();
       setBoard(Array.isArray(j.board) ? j.board : []);
+      setTally(j.tally && typeof j.tally === 'object' ? j.tally : {});
+      setVoters(Number(j.voters) || 0);
     } catch {
       setBoard([]);
     } finally {
@@ -41,6 +49,7 @@ export default function BowlerSignup() {
     const missing: string[] = [];
     if (name.trim().length < 2) { nextBad.b_name = true; missing.push('your name'); }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { nextBad.b_email = true; missing.push('a valid email'); }
+    if (!want.length) { nextBad.b_want = true; missing.push('the games you want'); }
     if (!frequency) { nextBad.b_freq = true; missing.push('how often you bowl'); }
     if (!leagues) { nextBad.b_leagues = true; missing.push('whether you bowl in leagues'); }
     if (!tournaments) { nextBad.b_tourn = true; missing.push('whether you bowl in tournaments'); }
@@ -56,6 +65,7 @@ export default function BowlerSignup() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name, email, home_alley: alley, ideas, frequency, leagues, tournaments, show_on_board: show,
+          games_bowled: bowled, games_want: want,
         }),
       });
       const j = await res.json();
@@ -99,6 +109,24 @@ export default function BowlerSignup() {
               </label>
               <input id="b_alley" className="inp" value={alley} onChange={(e) => setAlley(e.target.value)} placeholder="Your home alley" />
             </div>
+            <div className="field">
+              <label className="q">
+                Which games do you bowl now? <span className="opt">optional</span>
+                <br />
+                <span className="opt">Leave it blank if you are new to bowling</span>
+              </label>
+              <GameChips id="b_bowled" label="Games you bowl now" value={bowled} onChange={setBowled} />
+            </div>
+            <div className="field">
+              <label className="q">
+                Which games would you want on your lane?<span className="req">*</span>
+                <br />
+                <span className="opt">Pick as many as you like. This is your vote.</span>
+              </label>
+              <GameChips id="b_want" label="Games you want on your lane" value={want} bad={bad.b_want}
+                onChange={(next) => { setWant(next); setBad((b) => ({ ...b, b_want: false })); }} />
+              {bad.b_want && <div className="fielderr">Please pick at least one game.</div>}
+            </div>
             <div className="grid g3">
               <div className="field">
                 <label className="q" htmlFor="b_freq">How often do you bowl?<span className="req">*</span></label>
@@ -108,7 +136,7 @@ export default function BowlerSignup() {
                   <option>Weekly or more</option>
                   <option>A few times a month</option>
                   <option>A few times a year</option>
-                  <option>I have never bowled duckpin</option>
+                  <option>I am new to bowling</option>
                 </select>
               </div>
               <div className="field">
@@ -162,6 +190,36 @@ export default function BowlerSignup() {
 
       <div style={{ marginTop: 34 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+          <h2 className="stripe sec" style={{ fontSize: 'clamp(22px,4vw,30px)' }}>The vote so far</h2>
+          {loaded && <span className="chip on">{voters} {voters === 1 ? 'bowler' : 'bowlers'} voted</span>}
+        </div>
+        <hr className="rule" />
+        {loaded && (
+          <div className="tally" aria-label="Games bowlers want on their lanes">
+            {[...GAME_LIST]
+              .sort((a, b) => (tally[b.key] ?? 0) - (tally[a.key] ?? 0))
+              .map((g) => {
+                const n = tally[g.key] ?? 0;
+                const max = Math.max(1, ...Object.values(tally));
+                return (
+                  <div className="row" key={g.key} style={{ ['--gc' as string]: `var(--v-${g.key})` } as React.CSSProperties}>
+                    <span>{g.name}</span>
+                    <span className="bar" aria-hidden="true"><i style={{ width: `${(n / max) * 100}%` }} /></span>
+                    <b aria-label={`${n} votes`}>{n}</b>
+                  </div>
+                );
+              })}
+          </div>
+        )}
+        <p className="cmp-note">
+          {loaded && voters === 0
+            ? 'No votes yet. Yours will be the first.'
+            : 'Counts every confirmed signup. Each bowler can vote for as many games as they like.'}
+        </p>
+      </div>
+
+      <div style={{ marginTop: 34 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
           <h2 className="stripe sec" style={{ fontSize: 'clamp(22px,4vw,30px)' }}>Bowlers waiting</h2>
           {loaded && <span className="chip on">{board.length} signed up</span>}
         </div>
@@ -177,7 +235,11 @@ export default function BowlerSignup() {
             {board.map((b, i) => (
               <div className="who" key={`${b.display_name}-${i}`}>
                 <b>{b.display_name}</b>
-                <span>{b.home_alley || 'Duckpin bowler'}</span>
+                <span>
+                  {[b.games_bowled?.length ? gameName(b.games_bowled[0]) : '', b.home_alley ?? '']
+                    .filter(Boolean)
+                    .join(' · ') || 'Bowler'}
+                </span>
               </div>
             ))}
           </div>

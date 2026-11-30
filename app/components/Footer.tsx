@@ -8,7 +8,7 @@ export default function Footer() {
         <a href="mailto:andrew@duxbowling.com">andrew@duxbowling.com</a>
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
-        <span style={{ marginLeft: 'auto' }}>Built for duckpin</span>
+        <span style={{ marginLeft: 'auto' }}>Built for every way to bowl</span>
       </div>
     </footer>
   );

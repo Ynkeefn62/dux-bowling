@@ -2,6 +2,12 @@ import { NextResponse } from 'next/server';
 import { upsertRow, supabaseReady } from '../../lib/supabase';
 import { send, siteUrl } from '../../lib/mail';
 import { confirmEmail, SUBJECT } from '../../lib/forms';
+import { GAME_KEYS } from '../../lib/games';
+
+const gameList = (v: unknown): string[] | null => {
+  const list = Array.isArray(v) ? Array.from(new Set(v.filter((x): x is string => typeof x === 'string' && (GAME_KEYS as string[]).includes(x)))) : [];
+  return list.length ? list : null;
+};
 
 export const dynamic = 'force-dynamic';
 
@@ -23,9 +29,12 @@ export async function POST(req: Request) {
   const leagues = String(body.leagues ?? '').trim().slice(0, 60);
   const tournaments = String(body.tournaments ?? '').trim().slice(0, 60);
   const showOnBoard = Boolean(body.show_on_board);
+  const gamesBowled = gameList(body.games_bowled);
+  const gamesWant = gameList(body.games_want);
 
   if (name.length < 2) return NextResponse.json({ ok: false, error: 'Please add your name.' }, { status: 400 });
   if (!isEmail(email)) return NextResponse.json({ ok: false, error: 'Please add a valid email.' }, { status: 400 });
+  if (!gamesWant) return NextResponse.json({ ok: false, error: 'Please pick at least one game you want on your lane.' }, { status: 400 });
 
   // Only a first name and last initial are ever shown publicly.
   const parts = name.split(/\s+/);
@@ -46,6 +55,8 @@ export async function POST(req: Request) {
       frequency: frequency || null,
       leagues: leagues || null,
       tournaments: tournaments || null,
+      games_bowled: gamesBowled,
+      games_want: gamesWant,
       display_name: display,
       show_on_board: showOnBoard,
       status: 'pending',

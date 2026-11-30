@@ -52,3 +52,16 @@ alter table public.bowler_signups
   add column if not exists frequency text,
   add column if not exists leagues text,
   add column if not exists tournaments text;
+
+-- ---- Every form of bowling (applied 2026-11-30) ----
+alter table public.alley_interest
+  add column if not exists games_now jsonb,          -- lanes per game run today, e.g. {"duckpin": 12, "tenpin": 24}
+  add column if not exists games_now_other text,     -- any game not in our list
+  add column if not exists machines_now text,        -- which pinsetters they run today
+  add column if not exists games_add text[],         -- games they would want to offer
+  add column if not exists first_add text,           -- the one they would add first
+  add column if not exists switch_use text,          -- how they would use lanes that switch games
+  add column if not exists switch_concerns text;     -- what would make switching worth it, or worry them
+alter table public.bowler_signups
+  add column if not exists games_bowled text[],      -- games they bowl now
+  add column if not exists games_want text[];        -- games they want on their lane

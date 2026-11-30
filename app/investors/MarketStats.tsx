@@ -20,9 +20,10 @@ export default function MarketStats() {
         <h2 className="stripe sec">How big this could be</h2>
         <hr className="rule" />
         <p className="lede">
-          Duckpin is not a small sport by nature. It is a big sport that lost its machine. These are the numbers
-          that frame the opportunity — where duckpin stood when it had working equipment, and how large the
-          bowling market it sits inside remains today.
+          We start where the need is sharpest. Duckpin is not a small sport by nature; it is a big sport that lost
+          its machine. Tenpin is the market that already has the lanes. These numbers frame those first two games:
+          where duckpin stood when it had working equipment, and how large the bowling market around it remains
+          today. The other five games add markets across New England, Quebec, Canada, Texas and central Europe.
         </p>
 
         <h3 className="stripe sub" style={{ marginTop: 30 }}>What duckpin was, with working machines</h3>
@@ -59,8 +60,8 @@ export default function MarketStats() {
             The larger opportunity is the ~3,400 certified centers and 77,000+ lanes already operating in the
             United States. Duckpin runs on identical lane dimensions to ten-pin, so a house can convert lanes
             without construction, and 67 million Americans already bowl at least once a year. We are not trying
-            to create demand for bowling. We are trying to give existing houses a second product to sell on the
-            floor space they already have.
+            to create demand for bowling. We are trying to give existing houses a second game to sell on the floor
+            space they already have, and in time a choice of several.
           </p>
           <p style={{ color: 'var(--ghost)', fontSize: 11.5, lineHeight: 1.7, marginTop: 14 }}>
             Figures above are drawn from public industry sources and are provided for market context only. They

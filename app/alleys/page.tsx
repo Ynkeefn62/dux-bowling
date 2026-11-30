@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import AlleyForm from './AlleyForm';
 
 export const metadata: Metadata = {
   title: 'For alleys — Dux Bowling',
-  description: 'The alley dashboard, lower maintenance, and new ways lanes earn.',
+  description: 'Offer more than one game on your lanes, with lower maintenance and new ways to earn.',
 };
 
 export default function AlleysPage() {
@@ -13,13 +14,54 @@ export default function AlleysPage() {
         <div className="wrap">
           <p className="eyebrow">For bowling alleys</p>
           <h1 className="stripe sec" style={{ fontSize: 'clamp(30px,6vw,46px)' }}>
-            Your pinsetters deserve retirement
+            Choose the game on every lane
           </h1>
           <hr className="rule" />
           <p className="lede">
-            Most duckpin houses run machines older than their bowlers, kept alive on salvaged parts, weekend
-            mechanics and luck. Here is what changes when the machine is new and the software is built around
-            your business.
+            Most houses are locked into one game by the machines they installed decades ago, and many duckpin
+            houses keep theirs alive on salvaged parts, weekend mechanics and luck. We are building one
+            pinsetter that can set more than one game, starting with duckpin and tenpin, and software built around
+            your business. Here is what changes.
+          </p>
+        </div>
+      </section>
+
+      <section className="tight">
+        <div className="wrap">
+          <p className="eyebrow">More than one game</p>
+          <h2 className="stripe sec" style={{ fontSize: 'clamp(22px,4.4vw,32px)' }}>
+            One house, every crowd
+          </h2>
+          <hr className="rule" />
+          <div className="grid g3">
+            <div className="card tile">
+              <b>Offer the game they grew up with</b>
+              <span>
+                Transplants from New England, Canada or the Hill Country can bowl the game they know. Regulars get
+                something new to try without leaving your house.
+              </span>
+            </div>
+            <div className="card tile">
+              <b>Switch lanes for the night</b>
+              <span>
+                Run a duckpin league on Tuesday and open tenpin on Saturday on the same lanes, or turn the whole
+                house over to one game for a tournament.
+              </span>
+            </div>
+            <div className="card tile">
+              <b>Each game by its own rules</b>
+              <span>
+                Three balls or two, live wood or cleared, pins with point values or a king to leave standing. The
+                machine and the scoring follow the game on the lane.
+              </span>
+            </div>
+          </div>
+          <p className="lede" style={{ marginTop: 14, fontSize: 14.5 }}>
+            Duckpin and tenpin come first; the other games follow.{' '}
+            <Link href="/games" style={{ color: 'var(--orange)', borderBottom: '1px solid var(--accent-line)' }}>
+              Meet all seven
+            </Link>
+            .
           </p>
         </div>
       </section>
@@ -108,15 +150,16 @@ export default function AlleysPage() {
       </section>
 
       <section>
-        <div className="wrap" style={{ maxWidth: 820 }}>
+        <div className="wrap" style={{ maxWidth: 820 }} id="questionnaire">
           <p className="eyebrow">Tell us about your house</p>
           <h2 className="stripe sec" style={{ fontSize: 'clamp(22px,4.4vw,32px)' }}>
             The questionnaire
           </h2>
           <hr className="rule" />
           <p className="lede">
-            We would rather design this around what operators actually deal with than guess. Answer what you
-            can — everything is optional except your name, email and alley. About five minutes.
+            We would rather design this around what operators actually deal with than guess. Tell us which games
+            you run today, which you would add, and how your machines are holding up. Only the starred questions
+            are required. About five minutes.
           </p>
           <div style={{ marginTop: 26 }}>
             <AlleyForm />

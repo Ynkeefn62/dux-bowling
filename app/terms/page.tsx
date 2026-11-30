@@ -25,7 +25,7 @@ export default function TermsPage() {
 
           <h2 className="stripe">What this site is</h2>
           <p>
-            An informational website about a duckpin pinsetter and software platform that are still in
+            An informational website about a bowling pinsetter and software platform that are still in
             development. Nothing here is an offer to sell, a price quote, a delivery commitment, or a guarantee
             that any described feature will ship as shown. Timelines are our current expectations and will move.
           </p>
@@ -57,8 +57,9 @@ export default function TermsPage() {
           <h2 className="stripe">Our content</h2>
           <p>
             The Dux Bowling name, the duck, the machine designs, drawings, animations and the contents of this
-            site belong to Dux Bowling LLC. A provisional patent application covering the machine was filed with
-            the United States Patent and Trademark Office in October 2026; patent protection is pending. You may view
+            site belong to Dux Bowling LLC. Provisional patent applications covering the machine and its use across forms of
+            bowling were filed with the United States Patent and Trademark Office in October and November 2026;
+            patent protection is pending. You may view
             and share the site, but not reproduce its content commercially or use our branding without written
             permission. Other company and product names shown for comparison belong to their owners; those
             references are for identification and do not imply endorsement or any affiliation.

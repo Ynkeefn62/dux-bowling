@@ -18,7 +18,7 @@ const PARTS: Item[] = [
 
 const GAMES: Item[] = [
   { key: 'Open play', src: '/video/dux-open-play.mp4',
-    blurb: 'Classic duckpin, three balls a frame, scored automatically for every bowler on the lane.' },
+    blurb: 'Every game by its own rules, scored automatically for every bowler on the lane. Shown here: duckpin, three balls a frame.' },
   { key: 'Practice', src: '/video/dux-practice-mode.mp4',
     blurb: 'Pick any leave — the 7-10, a sleeper, your personal nemesis — and the machine re-sets that exact rack every single ball.' },
   { key: 'Spare', src: '/video/dux-spare.mp4',
@@ -63,12 +63,13 @@ export default function BuildBox() {
     <div className="buildbox">
       <div className="part">
         <p className="eyebrow">The pinsetter</p>
-        <h3 className="stripe sub">A machine that sets any rack</h3>
+        <h3 className="stripe sub">A machine that sets any rack, for any game</h3>
         <p className="lede">
-          Every pinsetter ever sold sets one thing: the full rack. The Dux Setter&apos;s distributor places pins one
-          at a time into any pattern you ask for. Real freestanding duckpin action, no strings — built almost
-          entirely from stock industrial parts, so wear items carry catalog numbers and any automation tech or
-          machine shop can service it.
+          Every pinsetter ever sold sets one thing: the full rack. The Dux Setter&apos;s distributor
+          places pins one at a time into any pattern you ask for, and it is being built to set more than one game:
+          duckpin and tenpin first, then the rest. Real freestanding pin action, no strings, built almost entirely
+          from stock industrial parts, so wear items carry catalog numbers and any automation tech or machine shop
+          can service it.
         </p>
         <Picker items={PARTS} label="Pinsetter components" />
       </div>
@@ -78,9 +79,9 @@ export default function BuildBox() {
         <h3 className="stripe sub">A growing suite of games, built on custom pin configurations</h3>
         <p className="lede">
           Because the machine can set any rack on command, the platform runs games no bowling center has ever
-          been able to offer — and we keep adding to them. Every ball is tracked pin by pin, so scoring is
-          automatic and each bowler&apos;s stats, avatar and achievements live in one account that follows them
-          to any Dux lane.
+          been able to offer, and we keep adding to them. Every ball is tracked pin by pin, so scoring is
+          automatic in whichever game the lane is running, and each bowler&apos;s stats, avatar and achievements
+          live in one account that follows them to any Dux lane.
         </p>
         <Picker items={GAMES} label="Game modes" />
       </div>

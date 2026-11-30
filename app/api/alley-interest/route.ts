@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { insertRow, supabaseReady } from '../../lib/supabase';
 import { send, siteUrl } from '../../lib/mail';
 import { confirmEmail, SUBJECT } from '../../lib/forms';
+import { GAME_KEYS, GameKey } from '../../lib/games';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,24 @@ const str = (v: unknown, max = 4000) => String(v ?? '').trim().slice(0, max);
 const num = (v: unknown) => {
   const n = Number(v);
   return Number.isFinite(n) && n >= 0 && n < 500 ? Math.round(n) : null;
+};
+
+const isGame = (v: unknown): v is GameKey => typeof v === 'string' && (GAME_KEYS as string[]).includes(v);
+
+/** Lanes per game: known game keys only, whole numbers 1-499. */
+function gamesNow(v: unknown): Record<string, number> | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const out: Record<string, number> = {};
+  for (const [k, n] of Object.entries(v as Record<string, unknown>)) {
+    const lanes = num(n);
+    if (isGame(k) && lanes && lanes > 0) out[k] = lanes;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+const gameList = (v: unknown): string[] | null => {
+  const list = Array.isArray(v) ? Array.from(new Set(v.filter(isGame))) : [];
+  return list.length ? list : null;
 };
 
 export async function POST(req: Request) {
@@ -27,6 +46,13 @@ export async function POST(req: Request) {
   if (!isEmail(email)) return NextResponse.json({ ok: false, error: 'Please add a valid email.' }, { status: 400 });
   if (alley.length < 2) return NextResponse.json({ ok: false, error: 'Please add your alley name.' }, { status: 400 });
 
+  const now = gamesNow(body.games_now);
+  const nowOther = str(body.games_now_other, 300) || null;
+  if (!now && !nowOther) {
+    return NextResponse.json({ ok: false, error: 'Please tell us which games your house runs.' }, { status: 400 });
+  }
+  const firstAdd = str(body.first_add, 20);
+
   const row = {
     contact_name: contact,
     email,
@@ -35,8 +61,16 @@ export async function POST(req: Request) {
     alley_name: alley,
     location: str(body.location, 120) || null,
     years: str(body.years, 80) || null,
-    duckpin_lanes: num(body.duckpin_lanes),
-    tenpin_lanes: num(body.tenpin_lanes),
+    games_now: now,
+    games_now_other: nowOther,
+    // kept filled so earlier reports on these two columns still work
+    duckpin_lanes: now?.duckpin ?? null,
+    tenpin_lanes: now?.tenpin ?? null,
+    machines_now: str(body.machines_now) || null,
+    games_add: gameList(body.games_add),
+    first_add: isGame(firstAdd) || firstAdd === 'none' ? firstAdd : null,
+    switch_use: str(body.switch_use) || null,
+    switch_concerns: str(body.switch_concerns) || null,
     satisfaction: num(body.satisfaction),
     experience: str(body.experience) || null,
     downtime: str(body.downtime) || null,

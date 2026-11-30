@@ -46,7 +46,7 @@ const SOFTWARE: Slide[] = [
     src: '/video/dux-open-play.mp4',
     name: 'Open play',
     blurb:
-      'Classic duckpin, three balls a frame, scored automatically for every bowler on the lane. Pin-level detection means strikes, spares and splits are called for you, and the whole game lands in each bowler\u2019s history when it ends.',
+      'Every game by its own rules, scored automatically for every bowler on the lane. Shown here is duckpin, three balls a frame. Pin-level detection means strikes, spares and splits are called for you, and the whole game lands in each bowler\u2019s history when it ends.',
   },
   {
     src: '/video/dux-practice-mode.mp4',
@@ -86,7 +86,12 @@ export default function LearnPage() {
           <hr className="rule" />
           <p className="lede">
             A modern freestanding pinsetter built on off-the-shelf industrial components, and the software that
-            becomes possible once a machine can set any rack on command. Step through both below.
+            becomes possible once a machine can set any rack on command. The animations show our first build,
+            set up for duckpin. The same machine is being designed to set tenpin next, and in time{' '}
+            <Link href="/games" style={{ color: 'var(--orange)', borderBottom: '1px solid var(--accent-line)' }}>
+              every game we cover
+            </Link>
+            . Step through both below.
           </p>
         </div>
       </section>
@@ -124,16 +129,16 @@ export default function LearnPage() {
             <Link className="card" href="/alleys">
               <b>For alleys</b>
               <span>
-                The alley dashboard, lower maintenance, new ways lanes earn — and the questionnaire that shapes
-                what we build.
+                More than one game on your lanes, lower maintenance, new ways to earn, and the questionnaire that
+                shapes what we build.
               </span>
               <span className="go">For alleys &rarr;</span>
             </Link>
             <Link className="card" href="/bowlers">
               <b>For bowlers</b>
               <span>
-                Build an avatar, track every ball you throw, follow your friends — and tell us what you want on
-                the lane.
+                Build an avatar, track every ball you throw, follow your friends, and vote for the game you want
+                on your lane.
               </span>
               <span className="go">For bowlers &rarr;</span>
             </Link>

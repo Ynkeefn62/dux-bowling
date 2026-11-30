@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Timeline from './components/Timeline';
 import BuildBox from './components/BuildBox';
+import Lineup from './components/Lineup';
 
 function NeonSign() {
   return (
@@ -47,13 +48,13 @@ export default function Home() {
           <div>
             <NeonSign />
             <p className="eyebrow" style={{ marginTop: 16 }}>
-              The first new duckpin pinsetter since 1973
+              One pinsetter. Every way to bowl.
             </p>
             <p className="lede" style={{ marginTop: 14, fontSize: 16 }}>
-              Duckpin never got its modern era. The last freestanding pinsetter was built in 1973, and the
-              houses still standing keep the game alive on parts scavenged from the ones that closed. We are
-              building the machine that ends that &mdash; and the software that makes every lane worth coming
-              back to.
+              Bowling isn&apos;t one game. Tenpin, duckpin, candlepin, five-pin, nine-pin and more each have their
+              own pins, balls and rules, and most lanes are stuck with whichever one their machine was built for.
+              We set out to build duckpin its first new freestanding pinsetter since 1973. Now we are building one
+              pinsetter that lets alleys and bowlers choose the game on the lane.
             </p>
           </div>
           <div className="hero-duck">
@@ -67,17 +68,35 @@ export default function Home() {
         <div className="wrap">
           <div className="grid g3">
             <div className="card tile">
-              <b>50+ years</b>
-              <span>since the last freestanding duckpin pinsetter was manufactured.</span>
+              <b>7 ways to bowl</b>
+              <span>each with its own pins, ball and rules. We are building one machine for all of them.</span>
             </div>
             <div className="card tile">
-              <b>Zero</b>
-              <span>companies making a freestanding replacement machine today.</span>
+              <b>Since 1973</b>
+              <span>no one has built a freestanding duckpin pinsetter. Duckpin is the game we started with.</span>
             </div>
             <div className="card tile">
-              <b>~35 centers</b>
-              <span>left nationwide, and falling as machines fail beyond repair.</span>
+              <b>Duckpin &amp; tenpin</b>
+              <span>are the first two games on our prototype. The other five follow.</span>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="tight">
+        <div className="wrap">
+          <p className="eyebrow">The games</p>
+          <h2 className="stripe sec">Every game deserves a machine</h2>
+          <hr className="rule" />
+          <p className="lede">
+            From a palm-sized duckpin ball to a 16 lb tenpin ball, from candlepin&apos;s live wood to nine-pin&apos;s
+            king, each game has a crowd that loves it. Here they are side by side, drawn to the same scale.
+          </p>
+          <div style={{ marginTop: 22 }}>
+            <Lineup />
+          </div>
+          <div className="btnrow" style={{ marginTop: 16 }}>
+            <Link className="btn primary" href="/games">Meet the games</Link>
           </div>
         </div>
       </section>
@@ -85,7 +104,7 @@ export default function Home() {
       <section>
         <div className="wrap">
           <p className="eyebrow">What we are building</p>
-          <h2 className="stripe sec">One machine. A whole platform.</h2>
+          <h2 className="stripe sec">One machine. Every game. A whole platform.</h2>
           <hr className="rule" />
           <BuildBox />
         </div>
@@ -94,7 +113,7 @@ export default function Home() {
       <section className="tight">
         <div className="wrap">
           <p className="eyebrow">Where we are</p>
-          <h2 className="stripe sec">Design done. Patent filed. Prototype next.</h2>
+          <h2 className="stripe sec">Design done. Patents filed. Prototype next.</h2>
           <hr className="rule" />
           <p className="lede">Tap a stage to see what it involves.</p>
           <Timeline />
@@ -103,17 +122,17 @@ export default function Home() {
 
       <section>
         <div className="wrap">
-          <div className="card" style={{ borderColor: '#6b3a1e' }}>
+          <div className="card" style={{ borderColor: 'var(--accent-line)' }}>
             <p className="eyebrow">Founding partner program</p>
-            <h3 className="stripe sub" style={{ marginTop: 6 }}>We are looking for the first alley</h3>
+            <h3 className="stripe sub" style={{ marginTop: 6 }}>We are looking for the first alleys</h3>
             <p className="lede">
-              We are selecting a small group of duckpin houses to pilot the Dux Setter on a few lanes,
-              supported and shaped by their feedback. If you run a house, the most useful thing you can do
-              right now is tell us how your machines are actually holding up.
+              We are selecting a small group of duckpin and tenpin houses to pilot the Dux Setter on a few lanes,
+              supported and shaped by their feedback. Whatever games your house runs, tell us what you have today
+              and what you would add. And if you bowl, vote for the game you want on your lane.
             </p>
             <div className="btnrow" style={{ marginTop: 18 }}>
-              <Link className="btn primary" href="/alleys">Tell us about your alley</Link>
-              <Link className="btn" href="/learn">See how it works</Link>
+              <Link className="btn primary" href="/alleys#questionnaire">Tell us about your alley</Link>
+              <Link className="btn" href="/bowlers#signup">Vote for your game</Link>
             </div>
           </div>
         </div>
