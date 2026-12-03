@@ -2,6 +2,8 @@ import Link from 'next/link';
 import Timeline from './components/Timeline';
 import BuildBox from './components/BuildBox';
 import Lineup from './components/Lineup';
+import YouTube from './components/YouTube';
+import { VIDEOS } from './lib/videos';
 
 function NeonSign() {
   return (
@@ -79,6 +81,27 @@ export default function Home() {
               <b>Duckpin &amp; tenpin</b>
               <span>are the first two games on our prototype. The other five follow.</span>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="tight anchor" id="watch">
+        <div className="wrap">
+          <p className="eyebrow">Watch</p>
+          <h2 className="stripe sec">The whole idea in 74 seconds</h2>
+          <hr className="rule" />
+          <div className="watch-row">
+            <div className="watch-copy">
+              <p className="lede">
+                Seven ways to bowl, what makes each one its own, and the one pinsetter we are building for all of
+                them.
+              </p>
+              <div className="btnrow" style={{ marginTop: 18 }}>
+                <Link className="btn primary" href="/games#watch">Every game, explained</Link>
+                <Link className="btn" href="/learn#dux-games">New ways to play</Link>
+              </div>
+            </div>
+            <YouTube video={VIDEOS.promo} />
           </div>
         </div>
       </section>

@@ -108,3 +108,7 @@ Nearly all copy lives in plain arrays and JSX:
 - Alley questions → `app/alleys/AlleyForm.tsx` (`TEXT_QUESTIONS`) and the API's
   `LABELS` array in `app/api/alley-interest/route.ts`, which controls the email layout
 - Gameplay GIFs → `GAMES` in `app/learn/LearnTabs.tsx`, files in `public/gifs/`
+- YouTube videos (ids, titles, chapter times, which video covers each game) → `app/lib/videos.ts`;
+  posters in `public/video/posters/` as `<key>-640.webp` and `<key>-1280.webp`. The promo plays on the
+  homepage, the five game explainers on `/games`, and Dux Games on `/learn`. Players are created only when
+  a visitor presses play, and the posters come from this site, so nothing loads from YouTube before then.

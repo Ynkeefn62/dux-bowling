@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import MediaSlider, { Slide } from '../components/MediaSlider';
+import YouTube from '../components/YouTube';
+import { VIDEOS } from '../lib/videos';
 import About from './About';
 
 export const metadata: Metadata = {
@@ -114,6 +116,16 @@ export default function LearnPage() {
             What the platform does with it
           </h2>
           <hr className="rule" />
+          <div className="watch-row copy-first anchor" id="dux-games" style={{ marginBottom: 26 }}>
+            <div className="watch-copy">
+              <p className="lede">
+                Prefer to watch? This three-minute tour covers Practice mode, Dux hunt, S.P.A.R.E. and Strike
+                derby, plus Golf, saved games and the board-game ideas we are exploring. Or step through the
+                modes one at a time below.
+              </p>
+            </div>
+            <YouTube video={VIDEOS.games} />
+          </div>
           <MediaSlider slides={SOFTWARE} label="Software" idPrefix="sw" />
         </div>
       </section>
