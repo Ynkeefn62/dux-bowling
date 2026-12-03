@@ -3,7 +3,9 @@ import Link from 'next/link';
 import Lineup from '../components/Lineup';
 import GameExplorer from '../components/GameExplorer';
 import CompareTable from '../components/CompareTable';
+import VideoPlaylist from '../components/VideoPlaylist';
 import { SOURCES } from '../lib/games';
+import { EXPLAINERS } from '../lib/videos';
 
 export const metadata: Metadata = {
   title: 'The games',
@@ -35,6 +37,24 @@ export default function GamesPage() {
           </p>
           <div style={{ marginTop: 26 }}>
             <Lineup />
+          </div>
+        </div>
+      </section>
+
+      <section className="tight anchor" id="watch">
+        <div className="wrap">
+          <p className="eyebrow">Watch</p>
+          <h2 className="stripe sec" style={{ fontSize: 'clamp(22px,4.4vw,32px)' }}>
+            Every game, explained
+          </h2>
+          <hr className="rule" />
+          <p className="lede">
+            Five narrated videos, four to six minutes each: the history, where it&apos;s played, the rules, how to
+            keep score and the record. The duckpin video includes rubber band duckpin, and the nine-pin video
+            includes Texas nine-pin.
+          </p>
+          <div style={{ marginTop: 20 }}>
+            <VideoPlaylist keys={EXPLAINERS} initial="duckpin" label="Bowling explainer videos" />
           </div>
         </div>
       </section>

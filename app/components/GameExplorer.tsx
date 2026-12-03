@@ -1,7 +1,9 @@
 'use client';
 import { useRef, useState } from 'react';
 import DeckPlan from './DeckPlan';
+import { PlayIcon } from './YouTube';
 import { GAME_KEYS, GAMES, GameKey } from '../lib/games';
+import { GAME_VIDEO, VIDEOS, WATCH_EVENT, WatchDetail, clock } from '../lib/videos';
 
 const CAPTION: Record<GameKey, string> = {
   tenpin: 'Seen from above, to scale. Pins 12 in apart, head pin nearest you.',
@@ -18,6 +20,15 @@ export default function GameExplorer({ initial = 'duckpin' }: { initial?: GameKe
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const g = GAMES[key];
   const gc = { ['--gc' as string]: `var(--v-${key})` } as React.CSSProperties;
+  const w = GAME_VIDEO[key];
+  const wv = VIDEOS[w.video];
+
+  // Cue the video in the page's playlist; if no playlist answers, the link's own href is followed.
+  function watch(e: React.MouseEvent) {
+    const detail: WatchDetail = { video: w.video, start: w.start };
+    const handled = !window.dispatchEvent(new CustomEvent(WATCH_EVENT, { detail, cancelable: true }));
+    if (handled) e.preventDefault();
+  }
 
   function onKey(e: React.KeyboardEvent, i: number) {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -77,6 +88,19 @@ export default function GameExplorer({ initial = 'duckpin' }: { initial?: GameKe
                 </div>
               ))}
             </dl>
+            <a className="gx-watch" href={`/games#watch-${w.video}`} onClick={watch}>
+              <i aria-hidden="true">
+                <PlayIcon />
+              </i>
+              <span>
+                <b>{w.label}</b>
+                <em>
+                  {w.start
+                    ? `From ${clock(w.start)} in the ${wv.name.toLowerCase()} explainer`
+                    : `Narrated video, ${clock(wv.secs)}`}
+                </em>
+              </span>
+            </a>
           </div>
         </div>
 

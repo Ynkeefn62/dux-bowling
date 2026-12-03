@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description: 'What Dux Bowling collects, why, and how to have it removed.',
 };
 
-const UPDATED = 'September 3, 2026';
+const UPDATED = 'December 3, 2026';
 
 export default function PrivacyPage() {
   return (
@@ -31,8 +31,9 @@ export default function PrivacyPage() {
             <li><b>Investor enquiry:</b> your name, email, optional organization, investor type, whether you want to meet, and your questions.</li>
           </ul>
           <p>
-            We do not use web analytics, advertising tools, tracking pixels or third-party cookies. We do not
-            build profiles on visitors, and we do not track you across other websites.
+            We do not use web analytics, advertising tools or tracking pixels, and nothing on this site sets a
+            third-party cookie unless you play one of our videos (see YouTube, below). We do not build profiles
+            on visitors, and we do not track you across other websites.
           </p>
 
           <h2 className="stripe">Why we collect it</h2>
@@ -61,8 +62,20 @@ export default function PrivacyPage() {
             <li><b>Supabase</b> hosts our database (United States region). Your submission is stored there.</li>
             <li><b>Resend</b> sends our email, so it processes your address and the contents of those messages.</li>
             <li><b>Vercel</b> hosts this website and keeps standard server logs, including IP addresses, for security and operations.</li>
+            <li>
+              <b>YouTube</b> (Google) hosts our videos. Each video appears as a still picture served by this site,
+              and nothing loads from YouTube until you press play. When you do, the video plays in YouTube&apos;s
+              privacy-enhanced mode, YouTube receives your IP address and may set cookies, and{' '}
+              <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
+                Google&apos;s privacy policy
+              </a>{' '}
+              applies.
+            </li>
           </ul>
-          <p>Each is a service provider acting on our instructions. No one else receives your information.</p>
+          <p>
+            Supabase, Resend and Vercel are service providers acting on our instructions. YouTube is not: it handles
+            what it receives under Google&apos;s own policy. No one else receives your information.
+          </p>
 
           <h2 className="stripe">How long we keep it</h2>
           <p>
