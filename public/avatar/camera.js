@@ -65,7 +65,7 @@ class Reader {
   measure(pts, W, H, a, f) { return { yaw: a.yaw, pitch: a.pitch, roll: a.roll, size: a.unit / Math.min(W, H), px: a.unit, m: { ...measureFace(a), near: a.unit / f } }; } // near = face width / distance
   /** The upright close-up that colors and hair are read from. Lives in memory only. */
   closeUp(src, W, H, pts, a) { const T = chipTransform(a), c = canvas(CHIP.width, CHIP.height), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.setTransform(...T); g.drawImage(src, 0, 0, W, H); return { canvas: c, points: toChip(pts, W, H, T) }; }
-  /** The same close-up the way it would look from across the room, so hair is judged by its real size. null when the picture already was. */
+  /** The same close-up, redrawn the way a picture from across the room would look, before anything is read from it. null when it already was one. */
   view(src, W, H, pts, a, near) {
     if (near <= 0.12) return null; const { width: w, height: h } = CHIP, T = chipTransform(a), big = canvas(w * 2, h * 2), b = big.getContext('2d', { willReadFrequently: true }); b.imageSmoothingQuality = 'high'; b.setTransform(...T.map((v) => v * 2)); b.drawImage(src, 0, 0, W, H); // twice the size, so tight curls stay sharp
     const points = toChip(pts, W, H, T), map = acrossTheRoom(near, points), S = b.getImageData(0, 0, w * 2, h * 2).data, R = w * 8, o = canvas(w, h), g = o.getContext('2d', { willReadFrequently: true }), pic = g.createImageData(w, h), D = pic.data;

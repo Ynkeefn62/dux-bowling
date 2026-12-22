@@ -214,7 +214,7 @@
       <div class="finder"><img id="crew" width="1200" height="600" alt="Seven cartoon bowlers squeezing into one selfie"><i class="marks"></i></div>
       <p class="promise"><b>Your picture stays on this device.</b> It's measured here, never sent to us or anyone else, and gone when you save or leave.</p>
       <details><summary>What it looks at</summary><p>The size and shape of the face, eyes, brows, nose and mouth. Skin, eye and hair color. Hairstyle, beard and glasses. It doesn't work out who anyone is, and it doesn't guess age, gender or race. <a id="policy" target="_blank" rel="noopener" hidden>Privacy policy</a></p></details>
-      <label class="agree" id="agree"><input type="checkbox" id="okFace"><span>Yes, measure the face in my picture. It's me and I'm 18 or older, or I'm this bowler's parent or guardian.</span></label>
+      <label class="agree" id="agree"><input type="checkbox" id="okFace" autocomplete="off"><span>Yes, measure the face in my picture. It's me and I'm 18 or older, or I'm this bowler's parent or guardian.</span></label>
       <p class="first" id="tickFirst" role="alert" hidden>Tick this box first, then take your picture.</p>
     </div>
     <div class="foot"><button class="back" id="noPicture">No thanks</button><button class="go" id="takePicture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3.2L9 5h6l1.8 2.5H20a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5z"/><circle cx="12" cy="13" r="3.7"/></svg>Take a picture</button><button class="text" id="pickPicture">Use a photo I already have</button></div>
@@ -434,7 +434,7 @@ const pct = () => { for (const n of document.querySelectorAll('.pct')) n.textCon
 const getReader = async () => { cam ??= await import('./camera.js'); return cam.openReader({ onProgress: (v) => { loaded = v; pct(); } }); };
 front = () => { $('picture').hidden = !asking; $('line').hidden = asking; $('start').classList.toggle('asking', asking); $('usePicture').hidden = !READS; $('lineSay').textContent = LINE; $('start').scrollTop = 0; };
 /** No thanks, or no way to take one: straight to the starters. */
-function pass(why) { run++; close(); asking = false; if (S.mode === 'start') front(); else { forget(); mode('start'); welcome(); } if (why) $('lineSay').textContent = why; $('line').querySelector('h1').focus({ preventScroll: true }); }
+function pass(why) { run++; close(); asking = false; if (S.mode === 'start') front(); else { forget(); mode('start'); welcome(); } $('line').querySelector('h1').focus({ preventScroll: true }); if (why) { $('lineSay').textContent = why; say(why); } }
 /** Nothing is downloaded and no picture is looked at before the box is ticked. */
 function okay() { if (agreed) return true; $('agree').classList.add('first'); $('tickFirst').hidden = false; $('okFace').focus({ preventScroll: true }); $('agree').scrollIntoView({ block: 'center' }); return false; }
 $('okFace').onchange = () => { agreed = $('okFace').checked; $('agree').classList.remove('first'); $('tickFirst').hidden = true; if (agreed) getReader().catch(() => {}); };
@@ -453,7 +453,7 @@ async function camera() {
 }
 /** Saying no to the browser means the same as "No thanks". Anything else gets a way forward. */
 function noCamera(e) {
-  const off = /NotAllowed|Security/.test(e.name), none = /NotFound|Overconstrained/.test(e.name); if (off && S.mode === 'start' && !turnedDown) { turnedDown = true; return pass("No camera, no problem. Start from one of these, and in ten quick frames it'll look like you."); }
+  const off = /NotAllowed|Security/.test(e.name), none = /NotFound|Overconstrained/.test(e.name); if (off && S.mode === 'start' && !turnedDown) { turnedDown = true; return pass("No camera, no problem. Start from one of these, or use a photo you already have."); }
   slip(none ? "We couldn't find a camera" : off ? 'The camera is off for this page' : "The camera didn't start", none ? 'You can use a photo you already have.' : off ? 'You can turn it on in your browser settings, or use a photo.' : 'Another app may be using it. Close that and try again, or use a photo.',
     ...(none || off ? [] : [el('button', { className: 'go', textContent: 'Try again', onclick: () => { unslip(); camera(); } })]), el('button', { className: none || off ? 'go' : 'back', textContent: 'Use a photo', onclick: () => { unslip(); (way = file('facePick'))(); } }), instead());
 }
@@ -496,7 +496,7 @@ function checkOver(p) {
   p.replaceChildren(el('div', { className: 'sec', style: 'padding-top:12px' }, el('h2', { textContent: 'How old do you look?' }), ages), el('div', { className: 'sec' }, el('h2', { textContent: S.face.unsure ? 'Skin tone was hard to see. Tap the closest.' : 'Is this your skin tone?' }), tones), el('div', { className: 'sec' }, el('h2', { textContent: "Tap anything that's off" }), el('div', { className: 'fix' }, part('Hair', 3, 'hair.style'), part('Color', 4, 'hair.color', true), part('Face', 2, 'face.shape'), part('Eyes', 5, 'eyes.shape'), part('Brows', 6, 'brows.style'), part('Nose', 6, 'nose.style'), part('Glasses', 7, 'glasses.style'), part('Beard', 7, 'facialHair.style', false, 1))), el('div', { className: 'sec' }, ...(S.face.tips.length ? [el('p', { className: 'note', textContent: `For a closer match, ${S.face.tips.join(' and ')}.` })] : []), el('button', { className: 'text', textContent: 'Fine-tune with quick questions', onclick: () => go(8) })));
   foot(el('button', { className: 'back', textContent: 'Try again', onclick: another }), el('button', { className: 'go', textContent: 'Looks like me', onclick: () => { cam?.closeReader(); for (let i = 0; i < 9; i++) S.done.add(i); go(9); } }));
 }
-if (READS) $('crew').src = './tiles/crew.webp';
+if (READS) $('crew').src = './tiles/crew.webp'; $('okFace').checked = false; // asked again every time, even if the browser remembers the tick
 { const p = params.get('policy'); if (/^\/(?!\/)/.test(p || '')) { $('policy').href = p; $('policy').hidden = false; } }
 if (DEMO) try { if (Date.now() - Number(sessionStorage.getItem('dux-camera') || 0) < 180000) { sessionStorage.removeItem('dux-camera'); $('okFace').checked = agreed = true; $('takePicture').focus(); } } catch { /* fine */ }
 /* </photo-start> */
