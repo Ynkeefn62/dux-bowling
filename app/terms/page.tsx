@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description: 'The terms for using the Dux Bowling website.',
 };
 
-const UPDATED = 'September 3, 2026';
+const UPDATED = 'December 22, 2026';
 
 export default function TermsPage() {
   return (
@@ -47,10 +47,28 @@ export default function TermsPage() {
             and operators, and we would rather be honest about how we treat them.
           </p>
 
+          <h2 className="stripe">Your account</h2>
+          <p>
+            Bowler accounts are free and for people 13 and over. If you are under 18, please make one only with a
+            parent or guardian&apos;s OK. Parents and guardians may keep their children&apos;s bowlers on their own account.
+            Use your own name and an email address that is yours: whoever can open that inbox can sign in. You can
+            delete your account whenever you like, and we may close one that breaks these terms or is used to
+            bother other people.
+          </p>
+
+          <h2 className="stripe">Your bowler</h2>
+          <p>
+            Have fun with it, and keep it friendly: nothing hateful, obscene or threatening in names or on shirts, and
+            no passing yourself off as somebody else. You are welcome to use pictures of your bowler for anything
+            personal. The builder and the artwork behind it stay ours. You let us store your bowler and show it where
+            you choose to have it shown, such as the public board, and on Dux lanes you play on once there are some. It
+            is a free extra on a site that is still being built, so its looks and features may change.
+          </p>
+
           <h2 className="stripe">The public board</h2>
           <p>
-            If you opt in to the bowler board, you agree that your first name, last initial and home alley may be
-            displayed publicly. We may remove any entry at our discretion, including anything impersonating
+            If you opt in to the bowler board, you agree that your first name, last initial, home alley and bowler may
+            be displayed publicly. We may remove any entry at our discretion, including anything impersonating
             someone else.
           </p>
 

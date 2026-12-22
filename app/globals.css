@@ -58,6 +58,12 @@ button,input,select,textarea { font-family:inherit; }
 @media (max-width:1000px){ .nav-in{gap:14px} .nav a.link{font-size:10px;letter-spacing:.1em} .nav .brand span{display:none} }
 @media (max-width:680px){ .nav a.link .full{display:none} .nav a.link .short{display:inline} .nav-in{gap:12px} .nav a.link{font-size:10px;letter-spacing:.08em} }
 @media (max-width:400px){ .nav-in{gap:9px} .nav a.link{font-size:9.5px;letter-spacing:.06em} .nav .brand img{height:30px} }
+/* your bowler's face, or a plain bowler */
+.nav a.me { flex:none; width:34px; height:34px; border-radius:50%; border:1.5px solid var(--line); background:var(--panel); color:var(--dim); display:grid; place-items:center; overflow:hidden; position:relative; }
+.nav a.me:hover, .nav a.me[data-on='1'] { border-color:var(--orange); color:var(--orange); }
+.nav a.me svg { width:21px; height:21px; } .nav a.me img { width:100%; height:100%; object-fit:cover; }
+@media (max-width:400px){ .nav a.me { width:28px; height:28px; } .nav a.me svg { width:18px; height:18px; } }
+@media (max-width:374px){ .nav-in{gap:7px} .nav a.link{font-size:9px;letter-spacing:.03em} .nav .brand img{height:26px} }
 
 /* type */
 h2.sec { font-size:clamp(25px,4.6vw,37px); margin-bottom:6px; }
@@ -211,7 +217,8 @@ section.tight { padding:34px 0; }
 
 /* board */
 .board { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; }
-.board .who { border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:12px 14px; }
+.board .who { display:flex; align-items:center; gap:12px; border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:10px 12px; }
+.board .who > div { min-width:0; }
 .board .who b { display:block; font-family:var(--brand); font-size:13.5px; letter-spacing:.05em; color:var(--ink); font-weight:400; }
 .board .who span { font-size:12px; color:var(--dim); letter-spacing:.02em; }
 
@@ -435,3 +442,64 @@ footer.site a:hover { color:var(--orange); }
 .gx-watch b { display:block; font-family:var(--brand); font-weight:400; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink); }
 .gx-watch em { display:block; font-style:normal; font-size:13px; color:var(--dim); margin-top:1px; }
 @media (prefers-reduced-motion:reduce){ .yt-poster img,.yt-cta i{transition:none} .yt-poster:hover img,.yt-poster:hover .yt-cta i{transform:none} }
+
+/* ------------------------------------------------------------------ bowlers: line-up art, creator page, sign-in, my bowler */
+.lineup-art { display:block; margin:22px auto 20px; max-width:940px; }
+.lineup-art img { width:100%; height:auto; }
+.bowlerpic { flex:none; display:grid; place-items:center; border-radius:50%; overflow:hidden; background:var(--panel-2); color:var(--ghost); }
+.bowlerpic img { width:100%; height:100%; object-fit:cover; }
+
+/* the creator has the whole screen */
+.build { position:fixed; inset:0; z-index:60; background:var(--bg); }
+.build-frame, .build iframe { display:block; width:100%; height:100%; border:0; }
+main.build ~ footer.site { display:none; }
+html:has(main.build) { overflow:hidden; }
+
+/* the account steps slide over it: a page of their own on phones, a card on bigger screens */
+.sheet-back { position:absolute; inset:0; background:rgba(10,13,26,.62); display:grid; place-items:center; overflow:auto; }
+.sheet { position:relative; width:100%; max-width:430px; background:var(--panel); padding:34px 24px 26px; text-align:center; }
+.sheet > .btn.block { margin-top:10px; }
+.sheet h2 { font-size:25px; color:var(--ink); }
+.sheet-face { width:112px; height:112px; border-radius:50%; margin:0 auto 14px; border:3px solid var(--orange-soft); }
+.sheet .x { position:absolute; top:10px; right:10px; width:44px; height:44px; display:grid; place-items:center; border:0; background:none; color:var(--dim); cursor:pointer; }
+@media (max-width:560px){ .sheet { min-height:100%; max-width:none; padding-top:26px; } .sheet-back { background:var(--panel); place-items:start stretch; } .sheet-face { width:88px; height:88px; } }
+@media (min-width:561px){ .sheet { border:1px solid var(--line); border-radius:18px; margin:22px; box-shadow:0 24px 60px rgba(10,13,26,.28); } }
+
+.say { color:var(--dim); font-size:15.5px; line-height:1.6; margin-top:8px; } .say.center { max-width:34ch; margin-inline:auto; }
+.join { text-align:left; } .sheet .join { margin-top:20px; }
+.join .say { margin:0 0 16px; } .join .say.center { margin-inline:auto; text-align:center; } .join h3.sub { font-size:19px; margin-bottom:4px; }
+.join fieldset { border:0; } .join legend.q { display:block; font-size:15px; margin-bottom:8px; }
+.join .field { margin-bottom:14px; } .join .inp, .inline .inp { font-size:17px; min-height:50px; } /* 16px or more, or phones zoom in */
+.join .born { display:grid; grid-template-columns:1.35fr 1fr; gap:10px; } .join .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.join .btn.block + .btn.block { margin-top:10px; }
+.join .btn, .inline .btn { min-height:50px; }
+.hint { color:var(--dim); font-size:13.5px; line-height:1.5; margin-top:6px; } .hint.pull { margin:-8px 0 14px; } .hint b { color:var(--ink); font-weight:600; overflow-wrap:anywhere; }
+.join .inp.code { font-size:30px; font-weight:700; letter-spacing:.32em; text-indent:.32em; text-align:center; font-variant-numeric:tabular-nums; } .join .inp.code::placeholder { color:var(--line); }
+.join .err { font-size:14px; margin:-2px 0 12px; }
+.fine { color:var(--dim); font-size:13px; line-height:1.55; margin-top:12px; text-align:center; } .fine a { color:var(--ink); text-decoration:underline; text-underline-offset:2px; }
+.aside { color:var(--dim); font-size:14.5px; line-height:2; margin-top:12px; text-align:center; } .aside.left { text-align:left; display:flex; flex-wrap:wrap; gap:0 18px; }
+.aside button, .aside a { border:0; background:none; padding:6px 0; font:600 14.5px/1.4 var(--read); color:var(--orange); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .aside button:disabled { color:var(--dim); text-decoration:none; cursor:default; }
+
+/* my bowler */
+.mine h2.sub.ink, .modal h2.sub.ink { color:var(--ink); } .mine h2.sub.ink { font-size:18px; margin-bottom:12px; }
+.mine-top { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:34px; align-items:center; }
+.mine-side h1 { font-size:clamp(28px,5vw,42px); overflow-wrap:anywhere; } .mine-side .chip { font-family:var(--read); font-weight:700; font-size:13.5px; letter-spacing:0; text-transform:none; margin-bottom:12px; }
+@media (max-width:760px){ .mine-top { grid-template-columns:1fr; gap:20px; } .mine > section:first-child { padding-top:16px; } }
+.lane { border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; background:var(--panel); box-shadow:var(--shadow); }
+.lane-view { position:relative; aspect-ratio:1/1.04; background:linear-gradient(#f4deb9,#e9c48f 58%,#d9a868); } .lane-view canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:pan-y; cursor:grab; }
+.lane-wait { position:absolute; inset:0; display:grid; place-items:center; padding:24px; text-align:center; font-family:var(--brand); letter-spacing:.04em; color:#151a2e; }
+.moves { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; padding:11px 10px; }
+.moves button { min-height:42px; padding:0; border-radius:12px; border:1px solid var(--line); background:var(--panel-2); color:var(--ink); font-size:14px; font-weight:600; cursor:pointer; } .moves button:hover { border-color:var(--orange); }
+.ask-board { margin-top:22px; padding:16px 18px; border-radius:14px; background:var(--accent-soft); border:1px solid var(--accent-line); } .ask-board b { font-size:16px; } .ask-board p { color:var(--dim); font-size:14.5px; line-height:1.55; margin:3px 0 13px; }
+.switchline { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:22px; padding-top:16px; border-top:1px solid var(--line); cursor:pointer; font-size:14.5px; color:var(--dim); line-height:1.5; } .switchline b { color:var(--ink); font-size:15.5px; } .switchline a { color:var(--orange); text-decoration:underline; text-underline-offset:3px; }
+.switchline input { appearance:none; -webkit-appearance:none; flex:none; width:52px; height:31px; border-radius:16px; background:var(--ghost); position:relative; cursor:pointer; transition:background .15s; } .switchline input::after { content:""; position:absolute; left:3px; top:3px; width:25px; height:25px; border-radius:50%; background:#fff; transition:transform .15s; } .switchline input:checked { background:var(--ok); } .switchline input:checked::after { transform:translateX(21px); }
+.mine-side > .hint { margin-top:22px; }
+.crew { display:flex; flex-wrap:wrap; gap:16px 10px; } .crew > * { width:104px; border:0; background:none; cursor:pointer; text-align:center; color:var(--ink); font:600 14px/1.3 var(--read); display:grid; justify-items:center; gap:7px; align-content:start; } .crew .bowlerpic { box-shadow:0 0 0 1px var(--line); } .crew [aria-pressed='true'] .bowlerpic { box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--orange); } .crew span:last-child { overflow-wrap:anywhere; } .crew .add { color:var(--dim); } .crew .add .bowlerpic { background:none; box-shadow:none; border:1.5px dashed var(--ghost); color:var(--dim); }
+.inline { display:flex; gap:9px; margin-top:4px; } .inline .inp { flex:1; min-width:0; } .inline .btn { flex:none; padding:0 16px; }
+.mine .card .say { margin:0 0 16px; }
+.account-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; border-top:1px solid var(--line); padding-top:20px; color:var(--dim); font-size:14.5px; } .account-foot b { color:var(--ink); }
+.btn.quiet { background:none; border-color:transparent; color:var(--dim); padding-inline:10px; } .btn.quiet:hover { color:var(--hot); } .btn.danger { background:#b3261e; border-color:#b3261e; color:#fff; }
+.votingas { display:flex; align-items:center; gap:14px; margin-bottom:20px; line-height:1.45; } .votingas span { color:var(--dim); font-size:14px; }
+/* easy to read everywhere: a deeper accent for small text, and dark lettering on orange in dark mode */
+.mine-side .chip.on, .aside a, .aside button, .switchline a { color:var(--hot); }
+@media (prefers-color-scheme: dark) { .build .btn.primary, .mine .btn.primary { color:#151a2e; } }

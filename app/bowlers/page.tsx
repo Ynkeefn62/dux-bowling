@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import BowlerLineup from '../components/BowlerLineup';
 import BowlerSignup from './BowlerSignup';
 
 export const metadata: Metadata = {
-  title: 'For bowlers — Dux Bowling',
-  description: 'Vote for the game you want on your lane, build an avatar, and track every ball you throw.',
+  title: 'For bowlers',
+  description: 'Build a bowler that looks like you, vote for the game you want on your lane, and track every ball you throw.',
 };
 
 export default function BowlersPage() {
@@ -31,6 +33,14 @@ export default function BowlersPage() {
             Build a bowler that&apos;s yours
           </h2>
           <hr className="rule" />
+          <p className="lede">
+            Start from the one closest to you, then answer ten quick frames about your face, hair and shirt. It
+            takes a couple of minutes, it is free, and it will be waiting for you when the first lanes open.
+          </p>
+          <BowlerLineup />
+          <div className="btnrow" style={{ marginBottom: 26 }}>
+            <Link className="btn primary" href="/build">Build your bowler</Link>
+          </div>
           <div className="grid g2">
             <div className="card tile">
               <b>Patches and trophies you earn</b>

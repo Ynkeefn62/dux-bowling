@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description: 'What Dux Bowling collects, why, and how to have it removed.',
 };
 
-const UPDATED = 'December 3, 2026';
+const UPDATED = 'December 22, 2026';
 
 export default function PrivacyPage() {
   return (
@@ -24,22 +24,42 @@ export default function PrivacyPage() {
           </p>
 
           <h2 className="stripe">What we collect</h2>
-          <p>Only what you type into one of our forms. We do not collect anything else.</p>
+          <p>Only what you type into one of our forms or choose while building a bowler. We do not collect anything else.</p>
           <ul>
             <li><b>Bowling alley questionnaire:</b> your name, role, email, optional phone, your alley&apos;s name and location, and your answers about your machines and your business.</li>
             <li><b>Bowler signup:</b> your name, email, optionally your home alley, how often you bowl, whether you bowl in leagues or tournaments, and any ideas you share.</li>
             <li><b>Investor enquiry:</b> your name, email, optional organization, investor type, whether you want to meet, and your questions.</li>
+            <li><b>Bowler account:</b> your first and last name, email, whether you are 13 to 17 or 18 and over, optionally your home alley, and whether you want to be on the public board. We ask for the month and year you were born to work out your age group, and we do not keep them.</li>
+            <li><b>Your bowlers:</b> the choices you made for each one, such as hair, glasses and shirt, any name or number on the shirt, and any nickname you gave it. That is a list of cartoon options. It is not a photo, and it is not measured from your face.</li>
           </ul>
+          <p>
+            You can build a bowler without an account. Until you save it, it exists only in your own browser. If you
+            pin a photo next to your bowler to compare the two, the photo stays on your device and is never sent to us.
+          </p>
           <p>
             We do not use web analytics, advertising tools or tracking pixels, and nothing on this site sets a
             third-party cookie unless you play one of our videos (see YouTube, below). We do not build profiles
             on visitors, and we do not track you across other websites.
           </p>
 
+          <h2 className="stripe">Signing in</h2>
+          <p>
+            There are no passwords. We email you a six-digit code, and when you type it in, we set one cookie that
+            keeps you signed in for up to 90 days since your last visit. It does nothing else. Your browser also
+            remembers a bowler you have not finished and a small picture of your bowler for the menu; both stay on
+            your device, and signing out clears them.
+          </p>
+          <p>
+            To stop people guessing codes or flooding inboxes, we count sign-in attempts by email address and
+            network address. Those counts are scrambled so they cannot be read back, and they are cleared
+            automatically, usually within a day or two. If you ask for a code and never finish, your address is
+            cleared the same way.
+          </p>
+
           <h2 className="stripe">Why we collect it</h2>
           <p>
             To understand what bowling alleys and bowlers actually need so we can build the right machine and
-            software, and to reply to you. That is the entire purpose. We will never sell your information or
+            software, to reply to you, and to keep your bowlers for you. That is the entire purpose. We will never sell your information or
             share it for anyone else&apos;s marketing.
           </p>
 
@@ -47,19 +67,22 @@ export default function PrivacyPage() {
           <p>
             When you submit a form, we email you a copy of your answers with a confirmation link. Nothing is
             passed on to us for review until you click that link. This exists so that nobody can submit a form in
-            your name. If you never click it, your entry stays unconfirmed and is not acted upon.
+            your name. If you never click it, your entry stays unconfirmed and is not acted upon. If you are signed
+            in, we already know the address is yours, so your vote counts without another email.
           </p>
 
           <h2 className="stripe">The public bowler board</h2>
           <p>
             If you sign up as a bowler and tick the box to appear on the board, we display your first name, last
-            initial and, if you gave one, your home alley. Nothing else — never your email. Leave the box
-            unticked and you will not appear at all. You can ask us to remove you at any time.
+            initial, the first game you said you bowl and, if you gave one, your home alley. If you have an account
+            and choose to be on the board, your main bowler appears too, without the name or number on its shirt.
+            Nothing else — never your email. You are not on it unless you say so, and you can change your mind on
+            the My bowler page or by writing to us. Accounts under 18 are never shown.
           </p>
 
           <h2 className="stripe">Who else touches your data</h2>
           <ul>
-            <li><b>Supabase</b> hosts our database (United States region). Your submission is stored there.</li>
+            <li><b>Supabase</b> hosts our database (United States region). Your submissions, account and bowlers are stored there.</li>
             <li><b>Resend</b> sends our email, so it processes your address and the contents of those messages.</li>
             <li><b>Vercel</b> hosts this website and keeps standard server logs, including IP addresses, for security and operations.</li>
             <li>
@@ -81,9 +104,14 @@ export default function PrivacyPage() {
           <p>
             For as long as we are actively building this, since early responses stay useful as the design
             evolves. Unconfirmed submissions are removed periodically. Ask us to delete yours and we will do it.
+            An account and its bowlers stay until you delete them.
           </p>
 
           <h2 className="stripe">Your choices</h2>
+          <p>
+            If you have an account, the My bowler page has a button that deletes it at once, with every bowler on it,
+            your vote and your place on the board.
+          </p>
           <p>
             Email <a href="mailto:andrew@duxbowling.com">andrew@duxbowling.com</a> and we will send you a copy of
             what we hold, correct it, or delete it. No forms, no process — a person will read it and act on it.
@@ -93,9 +121,14 @@ export default function PrivacyPage() {
 
           <h2 className="stripe">Children</h2>
           <p>
-            This site is aimed at bowling alley operators, adult bowlers and investors. We do not knowingly
-            collect information from anyone under 13. If a child has submitted something, write to us and we will
-            remove it.
+            Anyone can play with the bowler builder, because building one does not send us anything. Keeping one
+            takes an account, and accounts are for people 13 and over. We ask when you were born before we ask for
+            anything else. If the answer is under 13, we do not ask for a name or an email, and nothing is sent to us.
+          </p>
+          <p>
+            A parent or guardian can keep a child&apos;s bowler on their own account, with the parent&apos;s own details.
+            They can give it a nickname, which only they see. We do not knowingly collect information from anyone
+            under 13. If a child has submitted something, write to us and we will remove it.
           </p>
 
           <h2 className="stripe">Changes</h2>

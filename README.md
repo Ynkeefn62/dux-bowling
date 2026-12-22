@@ -12,6 +12,8 @@ Dux Stripe fonts and the same navy / cream / orange palette.
 | `/learn`   | Depth, tabbed for **Alleys / Bowlers / Investors**. Gameplay GIFs, and the two interactive positioning exhibits. |
 | `/alleys`  | The operator questionnaire. Emails Andrew and stores to Supabase. |
 | `/bowlers` | Bowler interest signup plus the public board of who has signed up. |
+| `/build`   | The bowler creator, full screen. Build first; the account comes when they press Save. `?edit=<id>` opens a saved bowler. |
+| `/account` | My bowler: the bowler live on the lane, every bowler on the account, board switch, home alley, sign out, delete account. Signed out, it is the sign-in page. |
 
 ## Theming
 
@@ -41,6 +43,7 @@ for local dev). Copy `.env.example` as your starting point.
 | `RESEND_API_KEY` | recommended | Free account at resend.com. Without it, submissions still save to Supabase but no email is sent. |
 | `NOTIFY_EMAIL` | no | Defaults to `andrew@duxbowling.com`. |
 | `MAIL_FROM` | no | Use `onboarding@resend.dev` until duxbowling.com is verified in Resend. |
+| `CODE_EMAILS_PER_DAY` | no | Most sign-in codes to email in a day. Defaults to 70, which leaves room for alley and investor messages inside Resend's free 100 a day. Raise it when the Resend plan grows. |
 
 The site degrades gracefully: with no Supabase key the bowler board renders
 empty rather than erroring, and the alley form only fails if *both* Supabase
@@ -66,13 +69,53 @@ a general email service -- its built-in mail only covers its own auth flows. The
 sending runs through Resend from the Next.js API routes, which is why
 `RESEND_API_KEY` is required for the flow to work end to end.
 
+## Bowler accounts
+
+Accounts are ordinary Supabase Auth users, but the browser never talks to Supabase. It talks to
+`app/api/account/*`, and those routes use the service-role key. There is nothing to set up in the
+Supabase dashboard: no email templates, no redirect addresses, no extra keys.
+
+1. Someone builds a bowler on `/build` and presses Save. The creator hands the page a *recipe*, about 2 KB of
+   JSON listing their choices. No pictures are uploaded; pages draw bowlers from the recipe.
+2. `JoinForm` asks for birth month and year first. Under 13, it stops there and nothing is sent: a parent or
+   guardian can carry on with their own details. The rule is in `app/lib/age.ts` and runs again on the server.
+   Only the age group is stored.
+3. Name and email, then `POST /api/account/code` emails six digits. `POST /api/account/verify` checks them, makes
+   the account if it is new, and sets an http-only session cookie. Signing in later is the same two calls.
+4. `POST /api/account/bowlers` saves the recipe. The server rebuilds it from the options that exist
+   (`cleanRecipe` in `app/lib/avatar.ts`), so nothing else can be stored or shown.
+
+Good to know:
+
+- Codes, session tokens and network addresses are stored only as keyed hashes. A code lasts 10 minutes, works once,
+  and dies after five wrong tries. All limits live in the database (`dux_rate_ok`), so they hold across servers.
+- The page never says whether an address has an account. The inbox gets told instead.
+- An account holds up to six bowlers. One is the main one: it is on the board and in the menu.
+- The board (`dux_board`) shows confirmed names from the form plus adults who switched it on. Shirt names and
+  numbers are removed first. Accounts under 18 never appear.
+- To take someone off the board, set `show_on_board` to `false` on their row in `dux_bowler_profiles` (accounts) or
+  `bowler_signups` (the form). To delete someone, delete their user under Authentication in Supabase; the rest follows.
+- `NOTIFY_EMAIL` hears about each new account, up to 20 a day.
+
+### The creator
+
+`public/avatar/` is a copy of the Dux avatar kit: plain JavaScript modules, no build step, nothing loaded from other
+sites. **Don't edit it by hand.** Change the kit, then run its `scripts/build_site.py` with this folder as the target.
+The one file that belongs to this site is `public/avatar/dux-site.css`, which gives the creator this site's fonts,
+colors and dark mode.
+
+`registry.js` in there is the single list of every option. The creator, the server and the board all read it.
+
 ## Database
 
 Both tables already exist in the `duxbowling` Supabase project. `supabase-migration.sql`
-is kept for reference.
+is kept for reference. `supabase-accounts.sql` adds accounts and saved bowlers, and is safe to run again.
 
 - `alley_interest` — one row per questionnaire submission.
 - `bowler_signups` — one row per bowler; `email` is unique so a double submit is a no-op.
+- `dux_bowler_profiles`, `profiles` — one row each per account: name, home alley, age group, board choice.
+- `dux_avatars` — saved bowlers, as recipes.
+- `dux_email_codes`, `dux_sessions`, `dux_rate_hits` — sign-in codes, sessions and limits. Server only.
 
 RLS is on with **no anon policies at all**, so the tables are unreadable from the
 browser. Only the server routes touch them, using the service-role key. The public
