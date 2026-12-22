@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import JoinForm, { type Step } from '../components/JoinForm';
-import { local, remember } from '../lib/browser';
+import { here, local, remember } from '../lib/browser';
 
 export default function SignIn({ down }: { down: boolean }) {
   const router = useRouter();
@@ -28,7 +28,7 @@ export default function SignIn({ down }: { down: boolean }) {
               {step === 'code' ? 'Check your email. We sent you a code, and it lasts 10 minutes.' : "Sign in with your email. We'll send you a code, so there's no password to remember."}
             </p>
             <div className="card">
-              <JoinForm start="signin" newHere="/build" keepWord="Sign in" onStep={setStep} onIn={() => { remember(); router.refresh(); }} />
+              <JoinForm start="signin" newHere="/build" keepWord="Sign in" onStep={setStep} onIn={() => { remember(); if (here.get('dux-keep')) router.push('/build'); else router.refresh(); }} />
             </div>
           </>
         )}

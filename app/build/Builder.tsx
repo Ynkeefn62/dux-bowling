@@ -25,6 +25,7 @@ const HEAD: Record<Step, [string, string]> = {
 export default function Builder({ me: signedIn, edit }: { me: Me | null; edit: Bowler | null }) {
   const router = useRouter();
   const frame = useRef<HTMLIFrameElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
   const [src, setSrc] = useState('');
   const [me, setMe] = useState<Me | null>(signedIn);
   const [kept, setKept] = useState<Kept | null>(null);
@@ -64,7 +65,8 @@ export default function Builder({ me: signedIn, edit }: { me: Me | null; edit: B
   useEffect(() => {
     const old = edit ? null : here.get<Kept>('dux-keep');
     const back = old && Date.now() - old.at < 60 * 60000 ? old : null; // the phone reloaded this tab, probably while they read the email
-    if (back) { setKept(back); setWhose(back.guardian ? 'else' : 'ask'); setOpen(true); }
+    if (back && signedIn) next(back, signedIn); // they signed in from the menu meanwhile: carry on saving
+    else if (back) { setKept(back); setOpen(true); }
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
       if (e.data?.type === 'dux-avatar:ready') {
@@ -99,6 +101,7 @@ export default function Builder({ me: signedIn, edit }: { me: Me | null; edit: B
   const close = () => { setOpen(false); setErr(null); };
   useEffect(() => {
     if (!open) return;
+    if (!sheet.current?.contains(document.activeElement)) sheet.current?.focus(); // out of the creator, so Escape and screen readers land here
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !saving && close();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -112,7 +115,7 @@ export default function Builder({ me: signedIn, edit }: { me: Me | null; edit: B
       </div>
       {open && kept && (
         <div className="sheet-back">
-          <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+          <div className="sheet" ref={sheet} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
             <button type="button" className="x" aria-label="Back to building" onClick={close} disabled={saving}>
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>

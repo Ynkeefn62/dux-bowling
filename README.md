@@ -95,6 +95,8 @@ Good to know:
   numbers are removed first. Accounts under 18 never appear.
 - To take someone off the board, set `show_on_board` to `false` on their row in `dux_bowler_profiles` (accounts) or
   `bowler_signups` (the form). To delete someone, delete their user under Authentication in Supabase; the rest follows.
+- We keep an age group, not a birthday, so nobody turns 18 by themselves. If a teen asks, set `age_group` to `adult` on
+  their row in `dux_bowler_profiles`.
 - `NOTIFY_EMAIL` hears about each new account, up to 20 a day.
 
 ### The creator
