@@ -3,7 +3,7 @@ import Link from 'next/link';
 import AlleyForm from './AlleyForm';
 
 export const metadata: Metadata = {
-  title: 'For alleys — Dux Bowling',
+  title: 'For alleys',
   description: 'Offer more than one game on your lanes, with lower maintenance and new ways to earn.',
 };
 

@@ -7,7 +7,7 @@ import { Kind, TABLE, NAME_FIELD, notifyEmail } from '../lib/forms';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Confirm — Dux Bowling',
+  title: 'Confirm',
   robots: { index: false, follow: false },
 };
 

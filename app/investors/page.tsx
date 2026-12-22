@@ -4,7 +4,7 @@ import MarketStats from './MarketStats';
 import InvestorForm from './InvestorForm';
 
 export const metadata: Metadata = {
-  title: 'For investors — Dux Bowling',
+  title: 'For investors',
   description: 'One pinsetter for every form of bowling: market context and positioning for the Dux Setter and platform.',
 };
 
