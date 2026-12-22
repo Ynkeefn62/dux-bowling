@@ -115,7 +115,8 @@ export function readPixels(chip, hair, P) {
   const rise = [-0.12, -0.06, 0, 0.06, 0.12].map((dx) => { const x = P[151][0] + dx * u; for (let y = P[9][1]; y > 2; y--) if (!at(x, y)) return NaN; else if (hairAt(x, y) > 0.5) return (P[9][1] - y) / u; return NaN; }).filter((v) => v === v), forehead = rise.length > 3 ? median(rise) : null; // brows to where the skin ends
   const lips = [0, 17, 37, 267, 84, 314, 39, 269, 181, 405].map((i) => P[i]).map(([x, y], i) => patch(x, y + (i % 2 ? -2 : 2), 2, 1)).filter((l) => l.length > 8).map(mid3);
   const room = []; for (let y = 0; y < H; y += 6) for (let x = 0; x < W; x += 6) { const c = at(x, y); if (c) room.push(Math.cbrt(luma(c))); } room.sort((a, b) => a - b); const scene = [0.1, 0.5, 0.9, 0.98].map((q) => room[Math.floor(q * (room.length - 1))] ?? 0.5); // how bright the whole picture is
-  return { skin, levels, scene, dark, white, beside, pupil, iris, hairColor, hairDeep, hairShare: strands.length, brow: browRows.length ? median(browRows) : 0, browColor: browPx.length > 30 ? mid3(browPx) : null, lips: lips.length ? mid3(lips) : null, chinColor, forehead, grids: readGrids(chip, hair, skin, P) };
+  const cut = [-0.3, 0, 0.3].filter((dx) => { const x = CHIP.x + dx * u; for (let y = CHIP.y - 0.4 * u; y > 2; y--) if (!at(x, y)) return hairAt(x, y + 3) > 0.5; return false; }).length > 1; // hair runs into the top edge of the picture
+  return { skin, levels, scene, dark, white, beside, pupil, iris, hairColor, hairDeep, cut, hairShare: strands.length, brow: browRows.length ? median(browRows) : 0, browColor: browPx.length > 30 ? mid3(browPx) : null, lips: lips.length ? mid3(lips) : null, chinColor, forehead, grids: readGrids(chip, hair, skin, P) };
 }
 
 /** Coarse grids, a few numbers per square: hair cover, light and dark, and how busy each square is. */
@@ -239,7 +240,7 @@ function preset(table, want, slide) { let best = null, low = Infinity; for (cons
 
 /**
  * One reading -> { recipe (partial), notes }. notes: { hairSure 0..1, tips: [ids] } where tips are things that would make another photo
- * better: 'closer', 'straight', 'light', 'shades', 'hat', 'eyes', 'mouth'.
+ * better: 'back', 'closer', 'straight', 'light', 'shades', 'hat', 'eyes', 'mouth'.
  */
 export function toRecipe({ m, pixels: p, yaw, pitch, px }, { age = 0.4, boost = 0.35 } = {}) {
   const z = fromAverage(m), v = {}; for (const [key, row] of Object.entries(MAP)) v[key] = Object.entries(row).reduce((s, [k, g]) => s + g * z[k], 0); v['face.jaw'] *= 0.78;
@@ -267,6 +268,6 @@ export function toRecipe({ m, pixels: p, yaw, pitch, px }, { age = 0.4, boost = 
     hair: { style: hair.style, flip: hair.flip, lineHeight: hair.bangs || !hair.length ? 0 : step(0.6 * v['face.forehead']), ...(color ? { color } : {}) }, facialHair: { style: beard, ...(whiskers ? { color: whiskers } : {}) },
     glasses: specs ? { style: p.grids.eyes.slice(48, 96).reduce((s, x) => s + x, 0) / 48 < -0.62 ? 'square' : 'wire' } : { style: 'none' },
   };
-  const w = p.white ? luma(p.white) : 0.1, tips = []; if (px < 95) tips.push('closer'); if (Math.abs(yaw) > 20 || Math.abs(pitch) > 22) tips.push('straight'); if (luma(p.skin) < 0.045 || (luma(p.skin) < 0.09 && w < 0.03) || p.dark < 0.12) tips.push('light'); if (shades) tips.push('shades'); if (hat) tips.push('hat'); if (!shades && shut) tips.push('eyes'); if (m.open > 0.09) tips.push('mouth');
+  const w = p.white ? luma(p.white) : 0.1, tips = []; if (p.cut) tips.push('back'); else if (px < 95) tips.push('closer'); if (Math.abs(yaw) > 20 || Math.abs(pitch) > 22) tips.push('straight'); if (luma(p.skin) < 0.045 || (luma(p.skin) < 0.09 && w < 0.03) || p.dark < 0.12) tips.push('light'); if (shades) tips.push('shades'); if (hat) tips.push('hat'); if (!shades && shut) tips.push('eyes'); if (m.open > 0.09) tips.push('mouth');
   return { recipe, notes: { hairSure: hair.sure, skinSure: skin.miss < 0.95, tips } };
 }
