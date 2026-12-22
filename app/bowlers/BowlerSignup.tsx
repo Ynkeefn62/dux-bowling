@@ -1,9 +1,13 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import BowlerPic from '../components/BowlerPic';
 import GameChips from '../components/GameChips';
+import type { Me } from '../lib/account';
+import type { Recipe } from '../lib/avatar';
+import { call, local } from '../lib/browser';
 import { GAME_LIST, GameKey, gameName } from '../lib/games';
 
-type BoardRow = { display_name: string; home_alley: string | null; created_at: string; games_bowled?: string[] | null };
+type BoardRow = { display_name: string; home_alley: string | null; created_at: string; games_bowled?: string[] | null; recipe?: Recipe | null };
 
 export default function BowlerSignup() {
   const [name, setName] = useState('');
@@ -24,6 +28,8 @@ export default function BowlerSignup() {
   const [done, setDone] = useState(false);
   const [board, setBoard] = useState<BoardRow[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [me, setMe] = useState<Me | null>(null);
+  const [counted, setCounted] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -41,6 +47,13 @@ export default function BowlerSignup() {
 
   useEffect(() => {
     load();
+    // Signed in: we know who this is and that the address is theirs, so the form is shorter and needs no confirmation email.
+    if (local.get('dux-in')) call('/api/account').then((r) => {
+      const who = (r.me as Me | null) ?? null;
+      if (!who) return;
+      setMe(who); setName(`${who.first} ${who.last}`.trim()); setEmail(who.email); setAlley((a) => a || who.home);
+      setShow(who.age === 'adult' && who.board !== false);
+    });
   }, [load]);
 
   async function submit() {
@@ -70,6 +83,7 @@ export default function BowlerSignup() {
       });
       const j = await res.json();
       if (!res.ok || !j.ok) throw new Error(j.error || 'Something went wrong.');
+      setCounted(Boolean(j.confirmed));
       setDone(true);
       load();
     } catch (e) {
@@ -84,15 +98,27 @@ export default function BowlerSignup() {
       <div className="card" style={{ borderColor: 'var(--accent-line)' }}>
         {done ? (
           <div style={{ textAlign: 'center', padding: '18px 0' }}>
-            <h3 className="stripe sub">Check your email.</h3>
+            <h3 className="stripe sub">{counted ? 'Your vote is in.' : 'Check your email.'}</h3>
             <p className="lede" style={{ margin: '8px auto 0' }}>
-              We sent you a confirmation link. Tap it and your name goes on the board &mdash; we will let you know
-              the moment there is a Dux lane you can bowl on.
+              {counted ? (
+                <>It counts already. We will let you know the moment there is a Dux lane you can bowl on.</>
+              ) : (
+                <>
+                  We sent you a confirmation link. Tap it and your name goes on the board &mdash; we will let you know
+                  the moment there is a Dux lane you can bowl on.
+                </>
+              )}
             </p>
           </div>
         ) : (
           <>
-            <p className="eyebrow" style={{ marginBottom: 14 }}>Add your name</p>
+            <p className="eyebrow" style={{ marginBottom: 14 }}>{me ? 'Your vote' : 'Add your name'}</p>
+            {me ? (
+              <div className="votingas">
+                <BowlerPic recipe={me.bowlers[0]?.recipe ?? null} size={56} />
+                <p>{me.voted ? 'Voting again' : 'Voting'} as <b>{me.name}</b><br /><span>{me.email}</span></p>
+              </div>
+            ) : (
             <div className="grid g2">
               <div className="field">
                 <label className="q" htmlFor="b_name">Your name<span className="req">*</span></label>
@@ -103,6 +129,7 @@ export default function BowlerSignup() {
                 <input id="b_email" className="inp" data-bad={bad.b_email ? '1' : '0'} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
             </div>
+            )}
             <div className="field">
               <label className="q" htmlFor="b_alley">
                 Where do you bowl? <span className="opt">optional</span>
@@ -173,13 +200,15 @@ export default function BowlerSignup() {
               </label>
               <textarea id="b_ideas" className="ta" value={ideas} onChange={(e) => setIdeas(e.target.value)} />
             </div>
-            <label className="checkline">
-              <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />
-              <span>
-                Show me on the board below. Only your first name and last initial appear publicly — never your
-                email.
-              </span>
-            </label>
+            {me?.age !== 'teen' && (
+              <label className="checkline">
+                <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />
+                <span>
+                  Show me on the board below. Only your first name and last initial{me ? ', home alley and bowler' : ''} appear publicly — never your
+                  email.
+                </span>
+              </label>
+            )}
             {err && <p className="err">{err}</p>}
             <button className="btn primary block" style={{ marginTop: 16 }} onClick={submit} disabled={busy}>
               {busy ? 'Adding…' : 'Count me in'}
@@ -218,7 +247,7 @@ export default function BowlerSignup() {
         </p>
       </div>
 
-      <div style={{ marginTop: 34 }}>
+      <div style={{ marginTop: 34 }} id="board" className="anchor">
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
           <h2 className="stripe sec" style={{ fontSize: 'clamp(22px,4vw,30px)' }}>Bowlers waiting</h2>
           {loaded && <span className="chip on">{board.length} signed up</span>}
@@ -234,12 +263,15 @@ export default function BowlerSignup() {
           <div className="board">
             {board.map((b, i) => (
               <div className="who" key={`${b.display_name}-${i}`}>
-                <b>{b.display_name}</b>
-                <span>
-                  {[b.games_bowled?.length ? gameName(b.games_bowled[0]) : '', b.home_alley ?? '']
-                    .filter(Boolean)
-                    .join(' · ') || 'Bowler'}
-                </span>
+                <BowlerPic recipe={b.recipe ?? null} />
+                <div>
+                  <b>{b.display_name}</b>
+                  <span>
+                    {[b.games_bowled?.length ? gameName(b.games_bowled[0]) : '', b.home_alley ?? '']
+                      .filter(Boolean)
+                      .join(' · ') || 'Bowler'}
+                  </span>
+                </div>
               </div>
             ))}
           </div>

@@ -6,7 +6,7 @@ import { VIDEOS } from '../lib/videos';
 import About from './About';
 
 export const metadata: Metadata = {
-  title: 'Learn more — Dux Bowling',
+  title: 'Learn more',
   description: 'How the Dux Setter works, and what the software does with it.',
 };
 

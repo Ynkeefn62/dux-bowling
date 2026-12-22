@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Build Your Bowler</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<script>if (window.parent === window) location.replace('/build');</script>
+<link rel="modulepreload" href="./registry.js">
+<link rel="modulepreload" href="./tiles/index.js">
+<link rel="modulepreload" href="./engine.js">
+<link rel="modulepreload" href="./vendor/three.js">
+<link rel="modulepreload" href="./vendor/geometry-utils.js">
+<link rel="modulepreload" href="./body.js">
+<link rel="modulepreload" href="./face.js">
+<link rel="modulepreload" href="./hair.js">
+<link rel="modulepreload" href="./head.js">
+<link rel="modulepreload" href="./motion.js">
+<link rel="modulepreload" href="./sculpt.js">
+<link rel="modulepreload" href="./stage.js">
+<link rel="modulepreload" href="./wear.js">
+<link rel="preload" as="image" href="./tiles/starters.webp">
+<style>
+  @font-face { font-family: "Bowlby One"; src: url(./fonts/bowlby-one.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: Yellowtail; src: url(./fonts/yellowtail.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: Barlow; font-weight: 500; src: url(./fonts/barlow-500.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: Barlow; font-weight: 700; src: url(./fonts/barlow-700.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; src: url(./fonts/barlow-semi-condensed-600.woff2) format("woff2"); font-display: swap; }
+
+  /* A printed score sheet under a maple lane. Swap these tokens for the Dux brand system. */
+  :root {
+    color-scheme: light;
+    --ink: #12304f; --ink-soft: #526b84; --rule: #b9c8d6; --sheet: #ffffff; --tint: #e8f1f7; --orange: #ff7a2f; --orange-lit: #ffe6d8; --maple: #e9c48f; --maple-deep: #c08443;
+    --display: "Bowlby One", "Arial Black", "Trebuchet MS", sans-serif; --ui: Barlow, "Helvetica Neue", Arial, sans-serif; --label: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
+    --pad: 14px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--sheet); color: var(--ink); font: 500 16px/1.35 var(--ui); -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 0; padding: 0; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .quiet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* ---------- layout */
+  #app { height: 100dvh; display: grid; grid-template-rows: auto minmax(230px, 40dvh) minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+  #top { padding: env(safe-area-inset-top) 0 0; border-bottom: 2px solid var(--ink); }
+  #bench { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; border-top: 2px solid var(--ink); }
+  @media (min-width: 860px), (min-width: 640px) and (orientation: landscape) {
+    #app { grid-template-columns: minmax(0, 1.15fr) minmax(340px, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    #top { grid-column: 1 / -1; } #bench { border-top: 0; border-left: 2px solid var(--ink); }
+  }
+
+  @media (max-height: 460px) { .frame, .bar { height: 42px !important; } .frame .sum { display: none; } #cam h1 { padding: 6px !important; font-size: 18px !important; } .ask { padding: 8px var(--pad) 6px !important; font-size: 18px !important; } .foot { padding-top: 6px !important; padding-bottom: 6px !important; } .tools { grid-auto-flow: column; } }
+
+  /* ---------- the ten-frame strip: progress through the quick build */
+  .frames { list-style: none; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); margin: 0; padding: 0; }
+  .frames li + li { border-left: 1.5px solid var(--ink); }
+  .frame { position: relative; width: 100%; height: 50px; display: block; text-align: center; background: var(--sheet); }
+  .frame .no { position: absolute; left: 0; right: 0; top: 3px; font: 600 12px/1 var(--label); color: var(--ink-soft); }
+  .frame .mark { position: absolute; left: 50%; top: 16px; width: 18px; height: 18px; margin-left: -9px; fill: none; stroke: var(--orange); stroke-width: 3.4; stroke-linecap: round; opacity: 0; }
+  .frame .sum { position: absolute; left: 0; right: 0; bottom: 3px; font: 600 12px/1 var(--label); opacity: 0; }
+  .frame[data-done="true"] .mark, .frame[data-done="true"] .sum { opacity: 1; }
+  .frame[data-fresh="true"] .mark path { stroke-dasharray: 26; animation: pencil .26s ease-out both; }
+  .frame[data-fresh="true"] .mark path + path { animation-delay: .16s; }
+  @keyframes pencil { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
+  .frame[aria-current="step"] { background: var(--orange); } .frame[aria-current="step"] .no { color: var(--ink); font-size: 13px; }
+  .frame[aria-current="step"] .mark { stroke: var(--ink); }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 50px; padding: 0 var(--pad); }
+  .bar b { font: 400 19px/1 var(--display); }
+  .text { min-height: 44px; padding: 0 4px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--orange); }
+
+  /* ---------- the lane */
+  #stage { position: relative; overflow: hidden; touch-action: none; background: linear-gradient(#f4deb9, var(--maple) 58%, #d9a868); cursor: grab; }
+  #stage:active { cursor: grabbing; }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .wait { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px 64px; text-align: center; font: 400 18px/1.3 var(--display); }
+  .tools { position: absolute; top: 8px; display: grid; gap: 8px; } .tools.left { left: 8px; } .tools.right { right: 8px; }
+  .tool { width: 44px; height: 44px; display: grid; place-items: center; background: #ffffffe0; border: 1.5px solid var(--ink); border-radius: 4px; }
+  .tool svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; } .tool:disabled { opacity: .35; }
+  .tool.wide { width: auto; padding: 0 11px; font-weight: 700; font-size: 15px; }
+  .pin { position: absolute; left: 10px; bottom: 10px; width: 88px; padding: 5px 5px 0; background: #fff; border: 1.5px solid var(--ink); transform: rotate(-2deg); } .pin.big { width: 156px; }
+  @media (max-height: 660px) { .pin { width: 62px; } .pin span { font-size: 11px; } }
+  .pin img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; } .pin span { display: block; font: 600 13px/24px var(--label); text-align: center; }
+  .pin .off { position: absolute; right: -14px; top: -8px; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; line-height: 30px; }
+
+  /* ---------- the bench: question, choices, next */
+  .ask { margin: 0; padding: 13px var(--pad) 9px; font: 400 21px/1.15 var(--display); text-wrap: balance; }
+  #panel { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--pad) 18px; }
+  .foot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 9px var(--pad) calc(9px + env(safe-area-inset-bottom)); border-top: 1.5px solid var(--rule); background: var(--sheet); }
+  .go { min-height: 50px; padding: 0 18px; background: var(--orange); border: 2px solid var(--ink); border-radius: 4px; font: 400 17px/1.1 var(--display); }
+  .go:active { background: #ff9457; } .go:disabled { background: var(--tint); }
+  .back:disabled { opacity: .45; }
+  .back { min-height: 50px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 4px; font-weight: 700; }
+  .sec { padding: 4px 0 14px; } .sec + .sec { border-top: 1.5px solid var(--rule); padding-top: 12px; }
+  .sec h2 { margin: 0 0 8px; font: 700 16px/1.2 var(--ui); } .note { margin: 0 0 10px; color: var(--ink-soft); }
+
+  /* option cells: ruled like score boxes, with the corner box marked when chosen */
+  .cells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1.5px solid var(--rule); border-left: 1.5px solid var(--rule); }
+  @media (min-width: 520px) { .cells { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  .cell { position: relative; display: block; padding: 2px 2px 7px; border-right: 1.5px solid var(--rule); border-bottom: 1.5px solid var(--rule); text-align: center; background: var(--sheet); }
+  .cell i { display: block; width: 100%; aspect-ratio: 1; background-repeat: no-repeat; }
+  .cell span { display: block; font: 600 14px/1.1 var(--label); padding: 0 2px; }
+  .cell::after { content: ""; position: absolute; right: 0; top: 0; width: 20px; height: 20px; border-left: 1.5px solid var(--rule); border-bottom: 1.5px solid var(--rule); }
+  .cell[aria-pressed="true"] { background: var(--orange-lit); box-shadow: inset 0 0 0 2.5px var(--orange); }
+  .cell[aria-pressed="true"]::after { border-color: var(--ink); background: var(--orange) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l3.6 3.8 7.4-8.2' fill='none' stroke='%2312304f' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  .filters { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 0 -7px 8px; } .filters button { min-width: 44px; min-height: 40px; padding: 0 7px; font-weight: 700; color: var(--ink-soft); }
+  .filters button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 3px; text-underline-offset: 8px; }
+
+  .paints { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 7px; }
+  .paint { position: relative; aspect-ratio: 1; min-width: 42px; border: 1.5px solid #12304f40; border-radius: 3px; overflow: hidden; }
+  .paint[aria-pressed="true"] { box-shadow: 0 0 0 2.5px #fff, 0 0 0 5.5px var(--orange); border-color: var(--ink); }
+  .paint.word { grid-column: span 2; aspect-ratio: auto; background: var(--sheet); font: 600 14px/1.05 var(--label); border-color: var(--ink); padding: 0 4px; }
+  .paint.mix { background: conic-gradient(#e33, #ec3, #3b5, #3bd, #44d, #d3b, #e33); } .paint.mix input { position: absolute; inset: -10px; width: 200%; height: 200%; opacity: 0; cursor: pointer; }
+  .paint.scene { aspect-ratio: 4 / 3; }
+  .paints.scenes { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); }
+
+  .slide { display: grid; grid-template-columns: 1fr 1fr; align-items: center; } .slide span { font: 600 14px/1 var(--label); color: var(--ink-soft); } .slide span + span { text-align: right; }
+  .slide input { grid-column: 1 / -1; }
+  input[type="range"] { appearance: none; -webkit-appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; touch-action: pan-y; }
+  input[type="range"]::-webkit-slider-runnable-track { height: 12px; border: 1.5px solid var(--ink); background: linear-gradient(#0000 0 48%, #12304f33 48% 52%, #0000 52%), var(--maple); }
+  input[type="range"]::-moz-range-track { height: 9px; border: 1.5px solid var(--ink); background: var(--maple); }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -11.5px; border: 2px solid var(--ink); border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 0 9%, #fff0 10%), var(--orange); }
+  input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 0 9%, #fff0 10%), var(--orange); }
+
+  .deck { position: relative; height: 148px; border: 1.5px solid var(--ink); touch-action: none; cursor: crosshair; background: repeating-linear-gradient(90deg, #0000 0 calc(12.5% - 1px), #12304f1f calc(12.5% - 1px) 12.5%), var(--maple); }
+  .deck::before { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border: 1.5px solid #12304f80; border-radius: 50%; }
+  .deck b { position: absolute; font: 600 14px/1 var(--label); background: #fffd; padding: 3px 6px; pointer-events: none; } .deck b:nth-of-type(1) { left: 6px; top: 50%; translate: 0 -50%; } .deck b:nth-of-type(2) { right: 6px; top: 50%; translate: 0 -50%; } .deck b:nth-of-type(3) { left: 50%; top: 6px; translate: -50% 0; } .deck b:nth-of-type(4) { left: 50%; bottom: 6px; translate: -50% 0; }
+  .deck u { position: absolute; width: 36px; height: 36px; margin: -18px; border: 2px solid var(--ink); border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 0 9%, #fff0 10%), var(--orange); pointer-events: none; }
+  .deck:focus-within { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+  .switch { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; font-weight: 700; text-align: left; }
+  .switch::after { content: ""; width: 54px; height: 30px; border: 2px solid var(--ink); border-radius: 15px; background: radial-gradient(circle at 13px 50%, var(--ink) 0 9px, #0000 10px), var(--sheet); } .switch[aria-pressed="true"]::after { background: radial-gradient(circle at 37px 50%, var(--ink) 0 9px, #0000 10px), var(--orange); }
+  .field { width: 100%; height: 50px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 3px; background: var(--sheet); font: 700 19px/1 var(--ui); }
+  .field::placeholder { color: #7d92a6; }
+  .steps5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 2px solid var(--ink); } .steps5 button { min-height: 50px; font-weight: 700; } .steps5 button + button { border-left: 1.5px solid var(--ink); } .steps5 button[aria-pressed="true"] { background: var(--orange); }
+
+  .dial { display: grid; grid-template-columns: 1fr 1.15fr 1fr; border: 2px solid var(--ink); } .dial button { min-height: 92px; padding: 8px; font: 700 18px/1.15 var(--ui); } .dial button + button { border-left: 2px solid var(--ink); } .dial button:nth-child(2) { background: var(--orange); font: 400 17px/1.15 var(--display); } .dial button:active { background: var(--orange-lit); }
+  .count { color: var(--ink-soft); margin: 10px 0 14px; }
+
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 2px solid var(--ink); } .tabs button { min-height: 46px; font: 400 15px/1 var(--display); } .tabs button + button { border-left: 1.5px solid var(--ink); } .tabs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .shop .filters { padding: 6px 7px 0; margin: 0; }
+
+  /* ---------- full-page screens */
+  .page { position: fixed; inset: 0; z-index: 5; overflow-y: auto; background: var(--sheet); padding: calc(20px + env(safe-area-inset-top)) var(--pad) calc(24px + env(safe-area-inset-bottom)); }
+  #quit { position: absolute; right: 8px; top: calc(8px + env(safe-area-inset-top)); } #quit:not([hidden]) ~ div h1 { padding-right: 44px; }
+  .page > div { max-width: 760px; margin: 0 auto; } .page h1 { margin: 0 0 6px; font: 400 clamp(27px, 7.4vw, 42px)/1.08 var(--display); text-wrap: balance; } .page p { margin: 0 0 16px; font-size: 18px; max-width: 46ch; }
+  .lineup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; } @media (min-width: 620px) { .lineup { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } }
+  .seat { display: block; border: 2px solid var(--ink); background: var(--sheet); text-align: center; } .seat i { display: block; aspect-ratio: 1; background-color: var(--maple); background-repeat: no-repeat; border-bottom: 2px solid var(--ink); } .seat span { display: block; padding: 7px 2px; font: 600 15px/1.1 var(--label); } .seat:active { background: var(--orange-lit); }
+  .first { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 4px 14px; align-items: center; margin: 0 0 24px; padding: 14px; border: 2px solid var(--ink); background: var(--tint); } .first h2 { margin: 0 0 4px; font: 400 21px/1.12 var(--display); } .first p { margin: 0; font-size: 16px; } .first .go { grid-column: 1 / -1; width: 100%; margin-top: 10px; }
+  .finder { position: relative; aspect-ratio: 1; padding: 9px; background: linear-gradient(var(--ink) 0 0) 0 0 / 26px 4px, linear-gradient(var(--ink) 0 0) 0 0 / 4px 26px, linear-gradient(var(--ink) 0 0) 100% 0 / 26px 4px, linear-gradient(var(--ink) 0 0) 100% 0 / 4px 26px, linear-gradient(var(--ink) 0 0) 0 100% / 26px 4px, linear-gradient(var(--ink) 0 0) 0 100% / 4px 26px, linear-gradient(var(--ink) 0 0) 100% 100% / 26px 4px, linear-gradient(var(--ink) 0 0) 100% 100% / 4px 26px; background-repeat: no-repeat; } .finder i { display: block; height: 100%; }
+  .page h2.or { margin: 0 0 10px; font: 400 20px/1.15 var(--display); }
+  @media (min-width: 620px) { .first { grid-template-columns: 150px minmax(0, 1fr) auto; padding: 16px 20px; } .first .go { grid-column: auto; width: auto; margin: 0; } }
+
+  .slip details { margin: 0 0 14px; } .slip summary { min-height: 32px; font-weight: 700; cursor: pointer; } .slip details p { margin: 6px 0 0; color: var(--ink-soft); }
+  .frame .half { position: absolute; left: 50%; top: 16px; width: 18px; height: 18px; margin-left: -9px; fill: none; stroke: var(--orange); stroke-width: 3.4; stroke-linecap: round; opacity: 0; } .frame[data-spare="true"] .half { opacity: 1; } .frame[aria-current="step"] .half { stroke: var(--ink); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .veil { position: fixed; inset: 0; z-index: 8; display: grid; place-items: end center; background: #12304fb8; } .slip { width: min(520px, 100%); background: var(--sheet); border: 2px solid var(--ink); border-bottom: 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); } @media (min-width: 620px) { .veil { place-items: center; } .slip { border-bottom: 2px solid var(--ink); } } .slip h2 { margin: 0 0 6px; font: 400 22px/1.15 var(--display); } .slip p { margin: 0 0 14px; }
+  .shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; } .shots img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; border: 1.5px solid var(--ink); background: var(--maple); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+<link rel="stylesheet" href="./dux-site.css">
+</head>
+<body>
+<div id="app" inert>
+  <header id="top"></header>
+  <section id="stage" aria-label="Your bowler. Drag to turn, pinch to zoom.">
+    <canvas id="view"></canvas>
+    <div class="wait" id="wait">Setting the pins…</div>
+    <div class="tools left">
+      <button class="tool" id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button class="tool" id="undo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button class="tool" id="redo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    </div>
+    <div class="tools right">
+      <button class="tool wide" id="look">Full body</button>
+    </div>
+    <div class="pin" id="pin" hidden><img id="pinned" alt="Your reference photo"><span>Your photo</span><button class="off" id="unpin" aria-label="Remove photo">✕</button></div>
+  </section>
+  <section id="bench">
+    <div id="ask"></div>
+    <div id="panel"></div>
+    <div id="foot"></div>
+  </section>
+</div>
+
+<main class="page" id="start"><button class="tool" id="quit" aria-label="Close" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div>
+    <div id="plainStart"><h1>Pick the bowler closest to you</h1><p>Ten quick frames, and it'll look like you.</p></div>
+  <div class="lineup" id="lineup"></div>
+  <div class="row"><button class="back" id="surprise">Surprise me</button><button class="back" id="resume" hidden>Keep going with my last one</button></div>
+</div></main>
+
+
+<div class="veil" id="veil" hidden role="dialog" aria-modal="true" aria-labelledby="slipTitle"><div class="slip" id="slip"></div></div>
+<input type="file" id="photo" accept="image/*" hidden><div class="quiet" aria-live="polite" id="live"></div>
+
+<script type="module">
+import * as R from './registry.js';
+import TILES from './tiles/index.js';
+
+/* ---------------------------------------------------------------- settings
+ * Embed: <iframe src="/avatar/creator.html?parent=https://duxbowling.com">. The page posts { type: 'dux-avatar:ready' }, then
+ * 'dux-avatar:save' { recipe, images, sheets? }, 'dux-avatar:cancel' or 'dux-avatar:done', to that origin only.
+ * It accepts { type: 'dux-avatar:load', recipe?, unsaved?, nearby?: [{ id, name, recipe }] } from it. nearby = teammates, for the look-alike check.
+ * ?save=page leaves the saving to that page: Save hands over { recipe, images: { headshot } } at once, and the bowler stays on the lane and in
+ * the draft until the page answers { type: 'dux-avatar:saved' }.
+ * ?sheets=strike,spare,gutter,turkey also bakes animated sprite sheets on save.
+ * Same-page use: listen for the 'dux-avatar:save' event on window.
+ */
+const params = new URLSearchParams(location.search), PARENT = params.get('parent') || null, SHEETS = (params.get('sheets') || '').split(',').filter(Boolean), DEMO = !!window.DUX_DEMO, PAGE_SAVES = !!PARENT && params.get('save') === 'page', STILLS = ['wave', 'strike', 'spare', 'gutter', 'turkey'];
+
+/** The quick build: ten frames, in the order that does most for recognition. */
+const FRAMES = [
+  { id: 'Skin', ask: "What's your skin tone?", keys: ['skin.tone', 'skin.freckles'] },
+  { id: 'Age', ask: 'How old do you look?', keys: ['face.age', 'body.height'] },
+  { id: 'Face shape', ask: "What shape is your face?", keys: ['face.shape'] },
+  { id: 'Hair', ask: 'How do you wear your hair?', keys: ['hair.style', 'hair.flip'] },
+  { id: 'Hair color', ask: 'What color is your hair?', keys: ['hair.color', 'hair.gray'] },
+  { id: 'Eyes', ask: 'What are your eyes like?', keys: ['eyes.shape', 'eyes.color', 'eyes.lashes'] },
+  { id: 'Brows and nose', ask: 'Now brows and nose', keys: ['brows.style', 'nose.style'] },
+  { id: 'Extras', ask: 'Glasses, beard or a hat?', tabs: [['Glasses', ['glasses.style', 'glasses.frame']], ['Beard', ['facialHair.style']], ['Hat', ['hat.style', 'hat.color', 'hat.color2']]] },
+  { id: 'Fine-tune', ask: '', dial: true },
+  { id: 'Shirt', ask: 'Suit up', keys: ['top.style', 'top.color', 'top.color2', 'top.color3', 'top.name', 'top.number'] },
+];
+const AGES = [['Kid', 0.05], ['Teen', 0.24], ['Adult', 0.4], ['Older', 0.66], ['Senior', 0.88]], NUDGE = 0.25;
+
+/* ---------------------------------------------------------------- state */
+const $ = (id) => document.getElementById(id), SEC = Object.fromEntries(R.allSections().map((s) => [s.key, s])), el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in n && k !== 'role' ? (n[k] = v) : n.setAttribute(k, v); n.append(...kids); return n; };
+const S = { mode: 'start', frame: 0, done: new Set(), fresh: -1, spare: new Set(), group: 'face', part: 'skin', tab: 0, dial: 0, filter: {}, view: 1 }, VIEWS = [['face', 'Face'], ['bust', 'Half'], ['full', 'Full body']];
+let E = null, stage = null, avatar = null, recipe = null, past = [], ahead = [], touched = false, nearby = [], saved = null, needs = false;
+const keep = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } return null; };
+const say = (m) => { $('live').textContent = m; }, clone = (o) => JSON.parse(JSON.stringify(o)), get = (k) => R.getPath(recipe, k);
+
+/* ---------------------------------------------------------------- 3D: load it while the bowler picks a starting point */
+// Shirt lettering is added by hand. Browsers forget fonts that came from a stylesheet whenever layout rules change, such as when a phone is turned.
+const fonts = Promise.allSettled([['Bowlby One', 'url(./fonts/bowlby-one.woff2)'], ['Yellowtail', 'url(./fonts/yellowtail.woff2)']].map(async ([name, src]) => document.fonts.add(await new FontFace(name, src).load())));
+const engine = Promise.all([import('./engine.js'), fonts]).then(([m]) => { E = m; stage = new E.Stage($('view')); new ResizeObserver(size).observe($('stage')); requestAnimationFrame(loop); });
+engine.catch((err) => { console.error(err); $('wait').textContent = "This browser can't show the 3D bowler. Update it, or try Safari or Chrome on a newer phone."; document.querySelectorAll('#undo, #redo, #look').forEach((b) => { b.hidden = true; }); });
+function size() { const b = $('stage').getBoundingClientRect(); if (!b.width || !b.height) return; stage.setSize(b.width, b.height); scene(); needs = true; }
+function scene() { const b = $('stage').getBoundingClientRect(); stage.setBackdrop(R.BACKDROPS[S.mode === 'pose' || S.mode === 'saved' ? recipe?.backdrop : 'lane'], Math.round(b.width), Math.round(b.height)); }
+function loop() { if (needs && avatar) { stage.render(); needs = false; } requestAnimationFrame(loop); }
+async function show() { // first build, or a whole new bowler
+  await engine; $('wait').hidden = true; const pose = S.mode === 'pose' ? recipe.pose : 'stand'; if (avatar) { avatar.userData.update(recipe, ['skin.tone']); avatar.userData.setPose(pose); stage.dirty(); stage.frame(VIEWS[S.view][0]); } else { avatar = E.buildAvatar(recipe, { pose }); stage.setAvatar(avatar); stage.setTurn(turn); stage.frame(VIEWS[S.view][0]); } needs = true;
+}
+const queue = new Set(); let quality = 1, waiting = false;
+function redraw(key, q = 1) { queue.add(key); quality = q; if (waiting || !avatar) return; waiting = true; requestAnimationFrame(() => { waiting = false; const keys = [...queue]; queue.clear(); avatar.userData.update(recipe, keys, { quality }); stage.dirty(); needs = true; }); }
+
+/* turning and zooming are always the bowler's own doing; the camera never moves by itself while editing */
+let turn = -0.25, spin = 0, far = 1, pinch = 0, tapped = 0; const fingers = new Map(), board = $('stage');
+board.addEventListener('pointerdown', (e) => { if (e.target.closest('button, .pin') || !stage) return; board.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); spin = 0; if (fingers.size === 2) { const [a, b] = [...fingers.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); far = stage.zoom; } if (e.timeStamp - tapped < 280) { turn = -0.25; stage.zoom = 1; stage.setTurn(turn); stage.frame(); needs = true; } tapped = e.timeStamp; });
+board.addEventListener('pointermove', (e) => { const p = fingers.get(e.pointerId); if (!p) return; if (fingers.size === 1) { spin = (e.clientX - p[0]) * 0.011; turn += spin; stage.setTurn(turn); needs = true; } p[0] = e.clientX; p[1] = e.clientY; if (fingers.size === 2) { const [a, b] = [...fingers.values()]; stage.zoom = Math.min(2.6, Math.max(0.7, far * Math.hypot(a[0] - b[0], a[1] - b[1]) / (pinch || 1))); stage.frame(); needs = true; } });
+const lift = (e) => { if (!fingers.delete(e.pointerId) || fingers.size) return; (function glide() { if (Math.abs(spin) < 0.0006 || fingers.size) return; turn += spin; spin *= 0.92; stage.setTurn(turn); needs = true; requestAnimationFrame(glide); })(); }; board.addEventListener('pointerup', lift); board.addEventListener('pointercancel', lift);
+board.addEventListener('wheel', (e) => { if (!stage) return; e.preventDefault(); stage.zoom = Math.min(2.6, Math.max(0.7, stage.zoom * (e.deltaY < 0 ? 1.08 : 0.93))); stage.frame(); needs = true; }, { passive: false });
+function view(i) { S.view = i; $('look').textContent = VIEWS[(i + 1) % 3][1]; $('look').setAttribute('aria-label', `Show ${VIEWS[(i + 1) % 3][1].toLowerCase()} view`); if (stage) { stage.zoom = 1; stage.frame(VIEWS[i][0]); needs = true; } }
+$('look').onclick = () => view((S.view + 1) % 3);
+
+/* ---------------------------------------------------------------- changing the bowler */
+function remember() { past.push(JSON.stringify(recipe)); if (past.length > 80) past.shift(); ahead = []; touched = true; steps(); }
+function steps() { $('undo').disabled = !past.length; $('redo').disabled = !ahead.length; }
+function change(key, value) { if (JSON.stringify(get(key)) === JSON.stringify(value)) return; remember(); R.setPath(recipe, key, value); settle(key); mark(key); }
+function settle(key) { redraw(key); keep('dux-bowler-draft', { recipe, frame: S.frame, done: [...S.done] }); }
+/** Sliders and decks: one undo step per drag, a lighter mesh while the finger moves. */
+function drag(keys) { let open = false; return { move(vals) { if (!open) { remember(); open = true; } keys.forEach((k, i) => { R.setPath(recipe, k, vals[i]); redraw(k, 0.6); }); }, end() { if (!open) return; open = false; keys.forEach(settle); } }; }
+function jump(from, to) { if (!from.length) return; to.push(JSON.stringify(recipe)); recipe = JSON.parse(from.pop()); steps(); show(); panel(); }
+$('undo').onclick = () => jump(past, ahead); $('redo').onclick = () => jump(ahead, past);
+/** Only the mark on the chosen cell moves. Option pictures never change to match the bowler. */
+function mark(key) { document.querySelectorAll(`[data-key="${key}"] [data-value]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === JSON.stringify(get(key))))); document.querySelectorAll(`[data-key="${key}"] input[type="color"]`).forEach((i) => { if (get(key)) i.value = get(key); }); }
+
+/* ---------------------------------------------------------------- controls */
+function picture(node, sheet, id, section) {
+  const t = TILES[sheet], i = t ? t.ids.indexOf(id) : -1; if (i >= 0) { const c = i % t.cols, r = Math.floor(i / t.cols); node.style.background = `url("${(window.DUX_FILES || {})[`tiles/${sheet}.webp`] || `./tiles/${sheet}.webp`}") ${t.cols > 1 ? c / (t.cols - 1) * 100 : 0}% ${t.rows > 1 ? r / (t.rows - 1) * 100 : 0}% / ${t.cols * 100}% ${t.rows * 100}% no-repeat`; if (sheet === 'starters') node.style.backgroundColor = 'var(--maple)'; return; }
+  engine.then(() => (window.requestIdleCallback || setTimeout)(() => { if (node.isConnected) node.style.background = `url(${(section ? E.renderTile(section, id, 144) : E.renderCanvas(R.starterRecipe(id), { size: 240, framing: 'bust' })).toDataURL()}) center / contain no-repeat`; })); // an option added since the last bake
+}
+const BUILD = {
+  color(s) {
+    const box = el('div', { className: 'paints' }), list = R.PALETTES[s.palette]; if (s.nullable) box.append(el('button', { className: 'paint word', textContent: s.nullLabel || 'None', 'data-value': 'null', onclick: () => change(s.key, null) }));
+    list.forEach((hex, i) => box.append(el('button', { className: 'paint', style: `background:${hex}`, 'aria-label': `${s.label} ${i + 1} of ${list.length}`, 'data-value': JSON.stringify(hex), onclick: () => change(s.key, hex) })));
+    const pick = el('input', { type: 'color', value: get(s.key) || '#888888', 'aria-label': `Mix your own ${s.label.toLowerCase()}` }), d = drag([s.key]); pick.addEventListener('input', () => { d.move([pick.value]); mark(s.key); }); pick.addEventListener('change', d.end); box.append(el('label', { className: 'paint mix', title: 'Mix your own' }, pick)); return box;
+  },
+  options(s) {
+    if (s.key === 'backdrop') { const box = el('div', { className: 'paints scenes' }); for (const [id, label] of s.options) { const b = R.BACKDROPS[id]; box.append(el('button', { className: 'paint scene', style: `background:${b.stops ? `linear-gradient(${b.stops.join(',')})` : 'repeating-conic-gradient(#d5dfe8 0 25%, #fff 0 50%) 0 0 / 14px 14px'}`, 'aria-label': label, title: label, 'data-value': JSON.stringify(id), onclick: () => { change('backdrop', id); scene(); needs = true; } })); } return box; }
+    const cells = el('div', { className: 'cells' }), wrap = el('div'), fill = () => { const f = S.filter[s.key]; cells.replaceChildren(...s.options.filter(([id]) => !f || s.groupOf(id) === f).map(([id, label]) => { const pic = el('i'); const b = el('button', { className: 'cell', 'data-value': JSON.stringify(id), onclick: () => { change(s.key, id); if (s.key === 'pose' && avatar) { avatar.userData.setPose(id); stage.dirty(); needs = true; } } }, pic, el('span', { textContent: label })); picture(pic, s.key, id, s); return b; })); mark(s.key); };
+    if (s.groups) { const bar = el('div', { className: 'filters', role: 'group', 'aria-label': `Kinds of ${s.label.toLowerCase()}` }); const tabs = [[null, 'All'], ...s.groups].map(([g, label]) => el('button', { textContent: label, 'aria-pressed': String((S.filter[s.key] || null) === g), onclick: (e) => { S.filter[s.key] = g; bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); fill(); } })); bar.append(...tabs); wrap.append(bar); }
+    wrap.append(cells); queueMicrotask(fill); return wrap;
+  },
+  slider(s) { const i = el('input', { type: 'range', min: s.min, max: s.max, step: s.step, 'aria-label': s.label }), d = drag([s.key]); i.value = get(s.key); i.addEventListener('input', () => d.move([Number(i.value)])); i.addEventListener('change', () => { d.end(); say(`${s.label} ${i.value}`); }); i.addEventListener('dblclick', () => { i.value = s.default; d.move([s.default]); d.end(); }); return el('div', { className: 'slide' }, el('span', { textContent: s.ends[0] }), el('span', { textContent: s.ends[1] }), i); },
+  toggle: (s) => el('button', { className: 'switch', textContent: s.label, 'data-value': 'true', onclick: () => change(s.key, !get(s.key)) }),
+  text(s) { const i = el('input', { className: 'field', maxLength: s.max, placeholder: s.key === 'top.number' ? '00' : 'Your name', inputMode: s.key === 'top.number' ? 'numeric' : 'text', autocomplete: 'off', 'aria-label': s.label }); i.value = get(s.key); let first = true; i.addEventListener('input', () => { const t = clone(recipe); R.setPath(t, s.key, i.value); const v = R.getPath(R.normalizeRecipe(t), s.key); i.value = v; if (first) { remember(); first = false; } R.setPath(recipe, s.key, v); settle(s.key); }); i.addEventListener('blur', () => { first = true; }); return i; },
+};
+/** Two sliders on one maple deck: drag the ball to move and size a feature in one go. */
+function deck(a, b) {
+  const box = el('div', { className: 'deck' }), ball = el('u'), d = drag([a.key, b.key]), at = () => { ball.style.left = `${(get(a.key) - a.min) / (a.max - a.min) * 100}%`; const t = (get(b.key) - b.min) / (b.max - b.min); ball.style.top = `${(b.down ? t : 1 - t) * 100}%`; }, snap = (s, t) => { const v = Math.round((s.min + t * (s.max - s.min)) / s.step) * s.step; return Math.min(s.max, Math.max(s.min, Math.abs(v - s.default) < s.step * 1.6 ? s.default : Number(v.toFixed(3)))); };
+  const go = (e) => { const r = box.getBoundingClientRect(), y = (e.clientY - r.top) / r.height; d.move([snap(a, (e.clientX - r.left) / r.width), snap(b, b.down ? y : 1 - y)]); at(); }; box.append(...[a.ends[0], a.ends[1], b.ends[b.down ? 0 : 1], b.ends[b.down ? 1 : 0]].map((t) => el('b', { textContent: t })), ball);
+  box.addEventListener('pointerdown', (e) => { box.setPointerCapture(e.pointerId); go(e); }); box.addEventListener('pointermove', (e) => { if (box.hasPointerCapture(e.pointerId)) go(e); }); for (const n of ['pointerup', 'pointercancel']) box.addEventListener(n, d.end);
+  for (const s of [a, b]) { const i = el('input', { type: 'range', className: 'quiet', min: s.min, max: s.max, step: s.step, 'aria-label': `${s.label}: ${s.ends.join(' to ')}` }); i.value = get(s.key); i.addEventListener('input', () => { change(s.key, Number(i.value)); at(); }); box.append(i); } at(); return box;
+}
+function section(key, bare) { const s = SEC[key], box = el('div', { className: 'sec', 'data-key': key }); if (s.type !== 'toggle' && !bare) box.append(el('h2', { textContent: s.label })); if (s.help) box.append(el('p', { className: 'note', textContent: s.help })); box.append(BUILD[s.type](s)); return box; }
+/** Sections in order; sliders that share a deck number become one deck. */
+function sections(keys, bare) { const out = [], used = new Set(); for (const k of keys) { if (used.has(k)) continue; const s = SEC[k], mate = s.pad && keys.find((q) => q !== k && SEC[q].pad === s.pad && !used.has(q)); used.add(k); if (!mate) { out.push(section(k, bare && !out.length)); continue; } used.add(mate); const m = SEC[mate]; out.push(el('div', { className: 'sec' }, el('h2', { textContent: `${s.label} and ${m.label.toLowerCase()}` }), deck(s, m))); } return out; }
+
+/* ---------------------------------------------------------------- screens */
+const STRIKE = '<svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.6 16.6 17"/><path d="M17 3 3.4 16.4"/></svg>';
+const HALF = '<svg class="half" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.6 3.4 3.4 16.6"/></svg>'; // a spare: the photo did part of this frame
+function topbar() {
+  if (S.mode === 'frames') $('top').replaceChildren(el('ol', { className: 'frames', 'aria-label': 'Quick build, ten frames' }, ...FRAMES.map((f, i) => { const b = el('button', { className: 'frame', 'data-done': String(S.done.has(i)), 'data-fresh': String(S.fresh === i), 'data-spare': String(S.spare.has(i) && !S.done.has(i)), onclick: () => { finish(S.frame); go(i); } }); if (i === S.frame) b.setAttribute('aria-current', 'step'); b.innerHTML = `<span class="no">${i + 1}</span>${STRIKE}${HALF}<span class="sum">${S.done.has(i) ? [...S.done].filter((d) => d <= i).length * 30 : ''}</span><span class="quiet"> ${f.id}${S.done.has(i) ? ', done' : S.spare.has(i) ? ', set from your photo' : ''}</span>`; return el('li', {}, b); })));
+  else $('top').replaceChildren(el('div', { className: 'bar' }, el('b', { textContent: { shop: 'Pro shop', pose: 'Strike a pose', saved: 'Saved', check: "Here's your bowler" }[S.mode] || '' }), S.mode === 'shop' ? el('button', { className: 'text', textContent: 'Back to quick build', onclick: () => mode('frames') }) : S.mode === 'check' ? el('button', { className: 'text', textContent: 'Every frame', onclick: () => go(0) }) : el('span')));
+}
+function finish(i) { S.fresh = S.done.has(i) ? -1 : i; S.done.add(i); }
+function go(i) { S.frame = i; S.tab = 0; mode('frames'); }
+function mode(m) { const was = S.mode; S.mode = m; $('bench').className = m === 'shop' ? 'shop' : ''; $('start').hidden = m !== 'start'; for (const id of ['close', 'undo', 'redo']) $(id).hidden = m === 'saved'; $('app').inert = m === 'start'; if (stage && avatar && was !== m) { scene(); if ((was === 'pose' || was === 'saved') && m !== 'pose') { stage.room = 0; avatar.userData.setPose('stand'); stage.dirty(); view(1); } if (m === 'pose') { avatar.userData.setPose(recipe.pose); stage.dirty(); view(2); } needs = true; } topbar(); panel(); }
+const ask = (t) => $('ask').replaceChildren(...(t ? [el('h1', { className: 'ask', textContent: t })] : [])), foot = (...n) => { $('foot').replaceChildren(...(n.length ? [el('div', { className: 'foot' }, ...n)] : [])); };
+function panel() {
+  const p = $('panel'); p.scrollTop = 0; if (!recipe) return;
+  if (S.mode === 'frames') {
+    const f = FRAMES[S.frame], nxt = FRAMES[S.frame + 1]; ask(f.ask);
+    if (f.dial) dial(p); else if (f.tabs) { const bar = el('div', { className: 'filters', role: 'group', 'aria-label': 'What to add' }, ...f.tabs.map(([t], i) => el('button', { textContent: t, 'aria-pressed': String(i === S.tab), onclick: () => { S.tab = i; panel(); } }))); p.replaceChildren(bar, ...sections(f.tabs[S.tab][1], true)); }
+    else if (f.id === 'Age') { const box = el('div', { className: 'steps5' }), hit = () => box.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(Math.abs(get('face.age') - AGES[i][1]) < 0.09))); box.append(...AGES.map(([t, v]) => el('button', { textContent: t, onclick: () => { change('face.age', v); hit(); p.querySelector('input[type=range]').value = v; } }))); hit(); const fine = section('face.age'); fine.querySelector('h2').textContent = 'Or slide to fine-tune'; fine.addEventListener('input', hit); p.replaceChildren(el('div', { className: 'sec' }, box), fine, el('div', { className: 'sec' }, el('h2', { textContent: 'How are you built?' }), deck(SEC['body.build'], SEC['body.height']))); }
+    else p.replaceChildren(...sections(f.keys, f.id !== 'Brows and nose'));
+    if (S.spare.has(S.frame) && !S.done.has(S.frame)) p.prepend(el('p', { className: 'note', textContent: 'Set from your photo. Change it if it\'s off.' }));
+    foot(S.face ? el('button', { className: 'back', textContent: 'My bowler', onclick: () => { finish(S.frame); mode('check'); } }) : S.frame ? el('button', { className: 'back', textContent: 'Back', onclick: () => go(S.frame - 1) }) : el('button', { className: 'back', textContent: 'Pro shop', onclick: () => mode('shop') }), el('button', { className: 'go', textContent: nxt ? `Next: ${nxt.id.toLowerCase()}` : 'Strike a pose', onclick: () => { finish(S.frame); if (nxt) go(S.frame + 1); else mode('pose'); say(nxt ? nxt.ask || 'Fine-tune' : 'Pick a pose'); } }));
+    if (S.frame) p.append(el('div', { className: 'sec' }, el('button', { className: 'text', textContent: 'See every option in the pro shop', onclick: () => { const map = { 2: ['face', 'shape'], 3: ['hair', 'hairstyle'], 4: ['hair', 'haircolor'], 5: ['face', 'eyes'], 6: ['face', 'nose'], 7: ['outfit', 'glasses'], 8: ['face', 'shape'], 9: ['outfit', 'shirt'] }; [S.group, S.part] = map[S.frame] || ['face', 'skin']; mode('shop'); } })));
+  } else if (S.mode === 'check') { checkOver(p);
+  } else if (S.mode === 'shop') {
+    const g = R.REGISTRY.find((q) => q.id === S.group), part = g.parts.find((q) => q.id === S.part) || g.parts[0]; S.part = part.id;
+    $('ask').replaceChildren(el('div', { className: 'tabs', role: 'group', 'aria-label': 'Departments' }, ...R.REGISTRY.map((q) => el('button', { textContent: q.label, 'aria-pressed': String(q.id === g.id), onclick: () => { S.group = q.id; S.part = q.parts[0].id; panel(); } }))), el('div', { className: 'filters', role: 'group', 'aria-label': g.label }, ...g.parts.map((q) => el('button', { textContent: q.label, 'aria-pressed': String(q.id === part.id), onclick: () => { S.part = q.id; panel(); } }))));
+    p.replaceChildren(...sections(part.sections.map((s) => s.key), part.sections[0].label === part.label)); foot(el('button', { className: 'back', textContent: 'Shuffle', onclick: () => { remember(); recipe = { ...R.randomRecipe(Math.floor(Math.random() * 1e9)), pose: recipe.pose, backdrop: recipe.backdrop }; show(); panel(); say('A new random bowler'); } }), el('button', { className: 'go', textContent: 'Strike a pose', onclick: () => mode('pose') }));
+  } else if (S.mode === 'pose') { ask(''); p.replaceChildren(el('div', { style: 'height:12px' }), ...sections(['pose', 'backdrop'], true)); foot(el('button', { className: 'back', textContent: 'Back', onclick: () => mode(S.done.size === 10 || S.frame === 9 ? 'frames' : S.face ? 'check' : 'shop') }), el('button', { className: 'go', id: 'save', textContent: 'Save bowler', onclick: check })); }
+  document.querySelectorAll('#panel [data-key]').forEach((n) => mark(n.dataset.key));
+}
+/** Fine-tune: one question at a time about the one bowler on the lane. Tap until it's right, then move on. */
+function dial(p) {
+  const Q = R.DIAL_QUESTIONS, core = 10, q = Q[S.dial], pin = el('div', { className: 'sec' }, el('button', { className: 'back', textContent: $('pin').hidden ? 'Pin a photo to compare' : 'Change photo', onclick: () => $('photo').click() }), el('p', { className: 'note', style: 'margin:8px 0 0', textContent: "It stays on this device. Nobody sees it but you." }));
+  if (!q || S.dial === core) { ask(q ? 'Looking like you?' : "That's every question"); p.replaceChildren(section('face.boost'), el('div', { className: 'sec' }, el('div', { className: 'row' }, ...(q ? [el('button', { className: 'back', textContent: `Ask me ${Q.length - core} more`, onclick: () => { S.dial += 0.5; S.dial = core + 0.5; panel(); } })] : []), el('button', { className: 'back', textContent: 'Start the questions over', onclick: () => { S.dial = 0; panel(); } }))), pin); return; }
+  const n = Math.floor(S.dial), k = Q[n], push = (d) => { const s = SEC[k.key], v = Math.min(s.max, Math.max(s.min, Math.round((get(k.key) + d) * 20) / 20)); if (v === get(k.key)) return say("That's as far as it goes"); change(k.key, v); say(d > 0 ? k.hi : k.lo); }, next = () => { S.dial = n + 1 === core && S.dial === n ? core : n + 1 + (S.dial % 1); panel(); };
+  ask(`${k.ask}…`); p.replaceChildren(el('div', { className: 'dial' }, el('button', { textContent: k.lo, onclick: () => push(-NUDGE) }), el('button', { textContent: "That's right", onclick: next }), el('button', { textContent: k.hi, onclick: () => push(NUDGE) })), el('p', { className: 'count', textContent: `Question ${n + 1} of ${S.dial > core ? Q.length : core}. Tap a side until it looks like you.` }), pin);
+}
+$('photo').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; URL.revokeObjectURL($('pinned').src); $('pinned').src = URL.createObjectURL(f); $('pin').hidden = false; panel(); };
+$('pinned').onclick = () => $('pin').classList.toggle('big'); $('unpin').onclick = () => { forget(); if (S.mode === 'frames') panel(); };
+/** Let go of the picture on the lane. Also runs on save and on leaving. */
+function forget() { URL.revokeObjectURL($('pinned').src); $('pinned').removeAttribute('src'); $('pin').hidden = true; $('pin').classList.remove('big'); }
+
+/* ---------------------------------------------------------------- slips (dialogs) */
+let backTo = null;
+function slip(title, text, ...buttons) { backTo = document.activeElement; $('slip').replaceChildren(el('h2', { id: 'slipTitle', textContent: title }), ...[].concat(text).map((t) => (typeof t === 'string' ? el('p', { textContent: t }) : t)), el('div', { className: 'row' }, ...buttons)); $('veil').hidden = false; $('slip').querySelector('button')?.focus(); }
+function unslip() { $('veil').hidden = true; backTo?.focus?.(); } $('veil').onclick = (e) => { if (e.target === $('veil') && S.mode !== 'saved') unslip(); }; addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('veil').hidden && S.mode !== 'saved') unslip(); });
+$('close').onclick = () => { if (!touched) return leave(); slip('Leave without saving?', "Your bowler stays in this browser, so you can pick it up again later.", el('button', { className: 'go', textContent: 'Keep building', onclick: unslip }), el('button', { className: 'back', textContent: 'Leave', onclick: () => { unslip(); leave(); } })); };
+function leave() { forget(); post({ type: 'dux-avatar:cancel' }); dispatchEvent(new CustomEvent('dux-avatar:cancel')); mode('start'); welcome(); }
+
+/* ---------------------------------------------------------------- saving */
+const post = (m) => { if (window.parent !== window && PARENT) window.parent.postMessage(m, PARENT); };
+const url = (b) => new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); });
+function check() { // does someone nearby already look like this?
+  const twins = R.lookAlikes(recipe, nearby), twin = twins[0] && nearby.find((n) => n.id === twins[0].id); if (!twin) return save();
+  slip(`You look a lot like ${twin.name}`, 'One change makes it easy to tell you apart on the scoreboard.', ...R.standOutIdeas(recipe).map((i) => el('button', { className: 'back', textContent: i.text, onclick: () => { unslip(); const g = R.REGISTRY.find((q) => q.parts.some((x) => x.id === i.part)); S.group = g.id; S.part = i.part; mode('shop'); } })), el('button', { className: 'go', textContent: 'Save it anyway', onclick: () => { unslip(); save(); } }));
+}
+async function handOver() {
+  const b = $('save'); b.disabled = true; b.textContent = 'One second…'; await new Promise((r) => setTimeout(r, 30)); let headshot = '';
+  try { headshot = E.renderCanvas(recipe, { backdrop: R.BACKDROPS[recipe.backdrop]?.stops ? recipe.backdrop : 'lane', pose: 'stand', size: 320, framing: 'head' }).toDataURL('image/jpeg', 0.88); } catch (err) { console.error(err); } // a picture is nice to have; the recipe is the bowler
+  b.disabled = false; b.textContent = 'Save bowler'; post({ type: 'dux-avatar:save', recipe: clone(recipe), images: { headshot } });
+}
+async function save() {
+  if (PAGE_SAVES) return handOver();
+  const b = $('save'), total = 2 + STILLS.length + SHEETS.length; let n = 0; const tick = async () => { b.textContent = `Saving ${Math.round(++n / total * 100)}%`; await new Promise((r) => setTimeout(r)); }; b.disabled = true; b.textContent = 'Saving…'; await new Promise((r) => setTimeout(r, 30));
+  try { // the headshot always shows the resting face, because it is the picture people learn
+    const o = { backdrop: recipe.backdrop, pose: recipe.pose }, images = { headshot: await url(await E.renderPNG(recipe, { backdrop: o.backdrop, pose: 'stand', size: 512, framing: 'head' })) }; await tick(); images.full = await url(await E.renderPNG(recipe, { ...o, size: 1024, framing: 'full', base: true })); await tick(); images.poses = {};
+    for (const p of STILLS) { images.poses[p] = await url(await E.renderPNG(recipe, { size: 384, framing: 'full', pose: p, base: true })); await tick(); }
+    const sheets = {}; for (const c of SHEETS) { const s = E.renderSheet(recipe, c, { size: 256, fps: 15 }); sheets[c] = { image: s.canvas.toDataURL('image/webp', 0.9), ...s.meta }; await tick(); }
+    saved = { recipe: clone(recipe), images, ...(SHEETS.length ? { sheets } : {}) }; post({ type: 'dux-avatar:save', ...saved }); dispatchEvent(new CustomEvent('dux-avatar:save', { detail: saved })); touched = false; forget(); if (!DEMO) keep('dux-bowler-draft', null); done();
+  } catch (err) { console.error(err); b.disabled = false; b.textContent = 'Save bowler'; slip("That didn't save", "The pictures couldn't be made. Close other tabs to free up memory, then save again.", el('button', { className: 'go', textContent: 'OK', onclick: unslip })); }
+}
+function done() {
+  mode('saved'); ask(S.done.size === 10 ? '300. A perfect game!' : 'Your bowler is ready'); foot(el('button', { className: 'back', textContent: 'Edit again', onclick: () => mode(S.done.size === 10 ? 'frames' : 'shop') }), el('button', { className: 'go', textContent: 'Done', onclick: () => { post({ type: 'dux-avatar:done' }); if (window.parent === window || !PARENT) { mode('start'); welcome(); } } }));
+  const copy = el('button', { className: 'text', textContent: 'Copy recipe', onclick: async () => { try { await navigator.clipboard.writeText(JSON.stringify(saved.recipe)); copy.textContent = 'Recipe copied'; } catch { slip('Copy this recipe', el('textarea', { className: 'field', style: 'height:160px;font:500 13px/1.4 monospace', readOnly: true, value: JSON.stringify(saved.recipe) }), el('button', { className: 'go', textContent: 'Close', onclick: unslip })); } } });
+  const glb = el('button', { className: 'text', textContent: '3D model', onclick: async () => { glb.textContent = 'Building…'; const a = el('a', { href: URL.createObjectURL(await E.exportGLB(saved.recipe, { clips: ['strike', 'spare', 'wave'] })), download: 'bowler.glb' }); a.click(); glb.textContent = '3D model'; } });
+  $('panel').replaceChildren(el('div', { className: 'shots' }, ...[['headshot', saved.images.headshot], ['full body', saved.images.full], ...Object.entries(saved.images.poses)].map(([t, s]) => el('img', { src: s, alt: `Your bowler, ${t}` }))), el('p', { className: 'note', textContent: DEMO ? 'This is a demo, so the pictures live only on this page. Copy the recipe to keep this bowler.' : 'These go on your profile, the leaderboard and the lane screens.' }), el('div', { className: 'row' }, copy, ...(DEMO ? [] : [glb])));
+  celebrate();
+}
+function celebrate() { const c = E.CLIPS.strike, still = matchMedia('(prefers-reduced-motion: reduce)').matches; S.view = 2; stage.zoom = 1; stage.room = 0.44; stage.frame('full'); avatar.userData.prepare('strike'); const t0 = performance.now(); (function play() { if (S.mode !== 'saved') return; const t = still ? c.dur : (performance.now() - t0) / 1000; avatar.userData.setTime('strike', t); stage.dirty(); needs = true; if (t < c.dur) requestAnimationFrame(play); })(); }
+
+/* ---------------------------------------------------------------- start */
+function begin(r, o = {}) { recipe = R.normalizeRecipe(r); past = []; ahead = []; touched = false; steps(); Object.assign(S, { frame: o.frame || 0, done: new Set(o.done || []), spare: new Set(o.spare || []), face: o.face || null, fresh: -1, dial: 0, filter: {} }); view(1); mode(o.mode || 'frames'); show(); }
+function welcome() { const d = keep('dux-bowler-draft'); $('resume').hidden = !d?.recipe; $('resume').onclick = () => begin(d.recipe, d); }
+$('lineup').replaceChildren(...Object.entries(R.STARTERS).map(([id, s]) => { const pic = el('i'); picture(pic, 'starters', id); return el('button', { className: 'seat', onclick: () => begin(R.starterRecipe(id)) }, pic, el('span', { textContent: s.label })); }));
+$('quit').hidden = !PARENT; $('quit').onclick = () => post({ type: 'dux-avatar:cancel' });
+$('surprise').onclick = () => begin(R.randomRecipe(Math.floor(Math.random() * 1e9)));
+addEventListener('message', (e) => { if (!PARENT || e.origin !== PARENT) return; if (e.data?.type === 'dux-avatar:saved') { touched = false; forget(); keep('dux-bowler-draft', null); return; } if (e.data?.type !== 'dux-avatar:load') return; if (Array.isArray(e.data.nearby)) nearby = e.data.nearby.filter((n) => n?.recipe).map((n) => ({ id: String(n.id), name: String(n.name || 'another bowler').slice(0, 40), recipe: n.recipe })); if (e.data.recipe) { begin(e.data.recipe, { mode: 'shop' }); if (e.data.unsaved) { touched = true; settle('skin.tone'); } } });
+welcome(); post({ type: 'dux-avatar:ready' }); engine.then(() => { window.duxCreatorReady = true; window.duxCreator = { get recipe() { return recipe; }, begin, get state() { return S; } }; }, () => { window.duxCreatorReady = true; });
+</script>
+</body>
+</html>

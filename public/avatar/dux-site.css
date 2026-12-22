@@ -1,0 +1,50 @@
+/* The bowler creator in the website's clothes: the same faces, colors, corners and automatic dark mode as app/globals.css.
+   creator.html is copied in from the avatar kit and gets replaced on every update. This file is ours, so changes go here. */
+@font-face { font-family:'Dux Stripe Solid'; src:url('/fonts/DuxStripeSolid-Regular.woff') format('woff'); font-display:swap; }
+@font-face { font-family:'Nunito'; font-weight:400 500; src:url('/fonts/Nunito-400.woff2') format('woff2'); font-display:swap; }
+@font-face { font-family:'Nunito'; font-weight:600; src:url('/fonts/Nunito-600.woff2') format('woff2'); font-display:swap; }
+@font-face { font-family:'Nunito'; font-weight:700; src:url('/fonts/Nunito-700.woff2') format('woff2'); font-display:swap; }
+
+:root {
+  --navy:#151a2e; /* on the lane, on maple and on orange, whatever the mode */
+  --ink:#151a2e; --ink-soft:#585f78; --rule:#e2ddd0; --sheet:#ffffff; --tint:#f7f6f2; --orange:#e8834a; --orange-lit:#fdf1e8; --edge:#cfc8b7;
+  --cta:#bf5619; --cta-ink:#ffffff; --cta-down:#a4451a; --ball:#e8834a;
+  --display:'Dux Stripe Solid',ui-sans-serif,system-ui,sans-serif; --ui:'Nunito',ui-sans-serif,system-ui,-apple-system,sans-serif; --label:var(--ui);
+}
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme:dark; --ink:#f2ede4; --ink-soft:#a3aac8; --rule:#2a3355; --sheet:#141a30; --tint:#1c2440; --orange-lit:#33221f; --edge:#465080; --cta:#e8834a; --cta-ink:#151a2e; --cta-down:#ff8a50; }
+}
+
+/* type */
+.ask, .page h1, .page h2.or, .bar b, .slip h2, .wait { letter-spacing:.02em; }
+.ask { font-size:19px; line-height:1.25; } .page h1 { font-size:clamp(25px,6.6vw,40px); line-height:1.15; } .page p { color:var(--ink-soft); font-size:16.5px; line-height:1.55; }
+.cell span, .seat span { font-weight:700; font-size:13.5px; } .sec h2 { font-size:15.5px; }
+
+/* buttons */
+.go { min-height:52px; background:var(--cta); color:var(--cta-ink); border:1px solid var(--cta); border-radius:12px; font:400 13px/1.25 var(--display); letter-spacing:.1em; text-transform:uppercase; }
+.go:active { background:var(--cta-down); border-color:var(--cta-down); } .go:disabled { background:var(--tint); color:var(--ink-soft); border-color:var(--rule); }
+.back { min-height:52px; border:1px solid var(--edge); border-radius:12px; background:var(--sheet); }
+.tool { color:var(--navy); border:1px solid #151a2e40; border-radius:12px; box-shadow:0 1px 2px #151a2e14; } .tool svg { stroke-width:1.9; }
+#quit { color:var(--ink); background:var(--sheet); border-color:var(--edge); }
+
+/* lines and corners */
+#top { border-bottom:1px solid var(--edge); } #bench { border-top-width:1px; border-color:var(--edge); }
+@media (min-width: 860px), (min-width: 640px) and (orientation: landscape) { #bench { border-top:0; border-left:1px solid var(--edge); } }
+.frames li + li { border-left:1px solid var(--edge); } .foot { border-top:1px solid var(--rule); } .sec + .sec { border-top:1px solid var(--rule); }
+.cells { border-width:1px; } .cell { border-right-width:1px; border-bottom-width:1px; } .cell::after { border-width:0 0 1px 1px; }
+.seat { border:1px solid var(--rule); border-radius:14px; overflow:hidden; box-shadow:0 1px 2px #151a2e0f; } .seat i { border-bottom:0; } .seat span { padding:9px 2px 10px; }
+.steps5, .dial { border:1px solid var(--edge); border-radius:12px; overflow:hidden; } .steps5 button + button, .dial button + button { border-left:1px solid var(--edge); }
+.field, .deck { border:1px solid var(--edge); border-radius:10px; } .field { background:var(--tint); } .paint { border-radius:8px; border-color:#151a2e33; }
+.slip { border:1px solid var(--rule); border-radius:18px 18px 0 0; } .veil { background:#0a0d1aa0; }
+@media (min-width: 620px) { .slip { border-radius:18px; } }
+
+/* on maple and on orange, ink is always navy */
+.frame[aria-current="step"] .no, .steps5 button[aria-pressed="true"], .dial button:nth-child(2) { color:var(--navy); }
+.frame[aria-current="step"] .mark { stroke:var(--navy); } .frame[aria-current="step"] .sum { color:var(--navy); }
+.dial button:nth-child(2) { font-size:14px; letter-spacing:.06em; } .wait, .deck b { color:var(--navy); }
+.cell[aria-pressed="true"]::after { border-color:var(--orange); } .deck, input[type="range"]::-webkit-slider-runnable-track { border-color:#151a2e66; }
+.deck u, input[type="range"]::-webkit-slider-thumb { border-color:var(--navy); } input[type="range"]::-moz-range-thumb { border-color:var(--navy); }
+.tabs { border-bottom:1px solid var(--edge); } .tabs button { font-size:12.5px; letter-spacing:.06em; } .tabs button + button { border-left:1px solid var(--edge); }
+.tabs button[aria-pressed="true"] { background:var(--navy); color:#fff; } .paint[aria-pressed="true"] { box-shadow:0 0 0 2.5px var(--sheet), 0 0 0 5px var(--orange); }
+.pin { color:var(--navy); border-color:#151a2e55; } .pin .off { background:var(--navy); }
+@media (prefers-color-scheme: dark) { .tabs button[aria-pressed="true"] { background:var(--orange); color:var(--navy); } .cell i { filter:brightness(1.06); } }

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Timeline from './components/Timeline';
 import BuildBox from './components/BuildBox';
 import Lineup from './components/Lineup';
+import BowlerLineup from './components/BowlerLineup';
 import YouTube from './components/YouTube';
 import { VIDEOS } from './lib/videos';
 
@@ -120,6 +121,22 @@ export default function Home() {
           </div>
           <div className="btnrow" style={{ marginTop: 16 }}>
             <Link className="btn primary" href="/games">Meet the games</Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="tight">
+        <div className="wrap">
+          <p className="eyebrow">Your avatar</p>
+          <h2 className="stripe sec">Build your bowler</h2>
+          <hr className="rule" />
+          <p className="lede">
+            Your hair, your glasses, your shirt, your strike dance. Build a bowler that looks like you in a couple
+            of minutes, and it will be waiting on the scoreboard when the first Dux lanes open.
+          </p>
+          <BowlerLineup />
+          <div className="btnrow">
+            <Link className="btn primary" href="/build">Build your bowler</Link>
           </div>
         </div>
       </section>

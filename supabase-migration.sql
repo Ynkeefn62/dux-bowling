@@ -65,3 +65,5 @@ alter table public.alley_interest
 alter table public.bowler_signups
   add column if not exists games_bowled text[],      -- games they bowl now
   add column if not exists games_want text[];        -- games they want on their lane
+
+-- ---- Bowler accounts and saved bowlers: see supabase-accounts.sql ----
