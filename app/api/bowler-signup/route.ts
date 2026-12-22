@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { upsertRow, supabaseReady } from '../../lib/supabase';
-import { send, siteUrl } from '../../lib/mail';
-import { confirmEmail, SUBJECT } from '../../lib/forms';
+import { patchRows, upsertRow, supabaseReady } from '../../lib/supabase';
+import { notifyAddress, send, siteUrl } from '../../lib/mail';
+import { confirmEmail, notifyEmail, SUBJECT } from '../../lib/forms';
+import { currentAccount } from '../../lib/account';
 import { GAME_KEYS } from '../../lib/games';
 
 const gameList = (v: unknown): string[] | null => {
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
   }
 
   const name = String(body.name ?? '').trim().slice(0, 60);
-  const email = String(body.email ?? '').trim().slice(0, 120);
+  const email = String(body.email ?? '').trim().toLowerCase().slice(0, 120);
   const homeAlley = String(body.home_alley ?? '').trim().slice(0, 120);
   const ideas = String(body.ideas ?? '').trim().slice(0, 4000);
   const frequency = String(body.frequency ?? '').trim().slice(0, 60);
@@ -44,6 +45,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: 'Signup is not connected yet. Please email andrew@duxbowling.com.' }, { status: 500 });
   }
 
+  // Someone signed in with this address has already proven it is theirs, so their vote counts at once, with no second email.
+  const me = await currentAccount().catch(() => null);
+  const proven = me?.email.toLowerCase() === email;
+
   // Re-submitting with the same email refreshes the row and re-sends the link.
   const res = await upsertRow(
     'bowler_signups',
@@ -59,14 +64,22 @@ export async function POST(req: Request) {
       games_want: gamesWant,
       display_name: display,
       show_on_board: showOnBoard,
-      status: 'pending',
-      confirmed_at: null,
+      status: proven ? 'confirmed' : 'pending',
+      confirmed_at: proven ? new Date().toISOString() : null,
     },
     'email'
   );
   const row = res.rows[0];
   if (!res.ok || !row) {
     return NextResponse.json({ ok: false, error: 'Could not save that. Please email andrew@duxbowling.com.' }, { status: 500 });
+  }
+
+  if (me && proven) {
+    // The account's own switch decides what the board shows, so keep it in step with the box they just ticked.
+    if (me.age_group === 'adult') await patchRows('dux_bowler_profiles', `user_id=eq.${me.id}`, { show_on_board: showOnBoard });
+    if (homeAlley) await patchRows('dux_bowler_profiles', `user_id=eq.${me.id}`, { home_alley: homeAlley });
+    if (!me.voted) await send({ to: notifyAddress(), subject: `Bowler signup confirmed: ${name}`, html: notifyEmail('bowler', row), replyTo: email });
+    return NextResponse.json({ ok: true, confirmed: true });
   }
 
   const link = `${siteUrl(req)}/confirm?k=bowler&t=${row.confirm_token}`;

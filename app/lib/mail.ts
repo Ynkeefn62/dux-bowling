@@ -1,8 +1,8 @@
 // Transactional email via Resend. Supabase stores the data; it is not an email
 // service for arbitrary mail, so sending runs through a provider.
-type SendArgs = { to: string; subject: string; html: string; replyTo?: string };
+type SendArgs = { to: string; subject: string; html: string; text?: string; replyTo?: string };
 
-export async function send({ to, subject, html, replyTo }: SendArgs): Promise<boolean> {
+export async function send({ to, subject, html, text, replyTo }: SendArgs): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.MAIL_FROM || 'Dux Bowling <onboarding@resend.dev>';
   if (!key) return false;
@@ -10,7 +10,7 @@ export async function send({ to, subject, html, replyTo }: SendArgs): Promise<bo
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ from, to: [to], subject, html, ...(replyTo ? { reply_to: [replyTo] } : {}) }),
+      body: JSON.stringify({ from, to: [to], subject, html, ...(text ? { text } : {}), ...(replyTo ? { reply_to: [replyTo] } : {}) }),
     });
     return res.ok;
   } catch {

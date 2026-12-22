@@ -122,7 +122,8 @@ export function renderAnswers(kind: Kind, row: Record<string, unknown>): string 
   return `<table style="border-collapse:collapse;width:100%">${rows}</table>`;
 }
 
-const SHELL = (title: string, intro: string, inner: string, cta?: { href: string; label: string }) => `
+/** The frame every Dux email shares. */
+const SHELL = (title: string, intro: string, inner: string, cta?: { href: string; label: string }, label = 'WHAT YOU SENT') => `
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f2ede4;padding:26px">
   <div style="max-width:640px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e0d8c8">
     <div style="background:#141a30;padding:22px 26px">
@@ -143,10 +144,10 @@ const SHELL = (title: string, intro: string, inner: string, cta?: { href: string
              </p>`
           : ''
       }
-      <div style="border-top:1px solid #e6e0d4;padding-top:16px">
-        <div style="font-size:11px;letter-spacing:2px;color:#8b93b8;margin-bottom:8px">WHAT YOU SENT</div>
+      ${inner ? `<div style="border-top:1px solid #e6e0d4;padding-top:16px">
+        <div style="font-size:11px;letter-spacing:2px;color:#8b93b8;margin-bottom:8px">${label}</div>
         ${inner}
-      </div>
+      </div>` : ''}
     </div>
     <div style="padding:16px 26px;background:#faf7f1;border-top:1px solid #e6e0d4;font-size:11px;color:#8b93b8">
       Dux Bowling LLC &middot; Middletown, Maryland &middot; andrew@duxbowling.com
@@ -181,3 +182,43 @@ export function notifyEmail(kind: Kind, row: Record<string, unknown>): string {
     renderAnswers(kind, row)
   );
 }
+
+/* ---- bowler accounts ---- */
+
+/** The six digits, big enough to read off a lock screen. The code is in the subject too, so most people never open this. */
+export const codeEmail = (code: string, minutes: number) => ({
+  subject: `${code} is your Dux Bowling code`,
+  html: SHELL(
+    'Here is your code',
+    `Type it on the page where you asked for it. It works once, for ${minutes} minutes.
+     </p><p style="margin:0 0 18px;font-size:38px;font-weight:700;letter-spacing:9px;color:#141a30">${code}</p>
+     <p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#4a5270">Didn't ask for it? You can ignore this email. Nobody can get in without the code, and we will never call or write to ask you for it.`,
+    ''
+  ),
+  text: `${code} is your Dux Bowling code.\n\nType it on the page where you asked for it. It works once, for ${minutes} minutes.\n\nDidn't ask for it? You can ignore this email.`,
+});
+
+/** Someone tried to sign in with an address that has no account. Said here, not on the page, so the page never reveals who has one. */
+export const noAccountEmail = (site: string) => ({
+  subject: 'No Dux Bowling account here yet',
+  html: SHELL(
+    'There is no account for this address yet',
+    'Someone, probably you, just tried to sign in to Dux Bowling with this email. You may have used a different address before. If you are new, build your bowler first and the account comes with it.',
+    '',
+    { href: `${site}/build`, label: 'Build my bowler' }
+  ),
+  text: `There is no Dux Bowling account for this address yet. You may have used a different one before. If you are new, build your bowler first and the account comes with it: ${site}/build`,
+});
+
+/** To Andrew, when someone finishes making an account. */
+export const newAccountEmail = (who: { name: string; email: string; home: string | null; age: string }) =>
+  SHELL(
+    `New bowler account: ${esc(who.name)}`,
+    'They built a bowler and proved their email address. Reply straight to this to reach them.',
+    `<table style="border-collapse:collapse;width:100%">${[['Name', who.name], ['Email', who.email], ['Home alley', who.home || ''], ['Age group', who.age === 'adult' ? '18 or over' : '13 to 17']]
+      .filter(([, v]) => v)
+      .map(([k, v]) => `<tr><td style="padding:8px 14px 8px 0;color:#5a6285;font-size:12px;width:120px">${k}</td><td style="padding:8px 0;color:#141a30;font-size:14px">${esc(v)}</td></tr>`)
+      .join('')}</table>`,
+    undefined,
+    'WHO JOINED'
+  );
