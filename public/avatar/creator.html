@@ -233,7 +233,8 @@ const keep = (k, v) => { try { if (v === undefined) return JSON.parse(localStora
 const say = (m) => { $('live').textContent = m; }, clone = (o) => JSON.parse(JSON.stringify(o)), get = (k) => R.getPath(recipe, k);
 
 /* ---------------------------------------------------------------- 3D: load it while the bowler picks a starting point */
-const fonts = Promise.all(['40px "Bowlby One"', '40px Yellowtail'].map((f) => document.fonts.load(f))).catch(() => {});
+// Shirt lettering is added by hand. Browsers forget fonts that came from a stylesheet whenever layout rules change, such as when a phone is turned.
+const fonts = Promise.allSettled([['Bowlby One', 'url(./fonts/bowlby-one.woff2)'], ['Yellowtail', 'url(./fonts/yellowtail.woff2)']].map(async ([name, src]) => document.fonts.add(await new FontFace(name, src).load())));
 const engine = Promise.all([import('./engine.js'), fonts]).then(([m]) => { E = m; stage = new E.Stage($('view')); new ResizeObserver(size).observe($('stage')); requestAnimationFrame(loop); });
 engine.catch((err) => { console.error(err); $('wait').textContent = "This browser can't show the 3D bowler. Update it, or try Safari or Chrome on a newer phone."; document.querySelectorAll('#undo, #redo, #look').forEach((b) => { b.hidden = true; }); });
 function size() { const b = $('stage').getBoundingClientRect(); if (!b.width || !b.height) return; stage.setSize(b.width, b.height); scene(); needs = true; }
