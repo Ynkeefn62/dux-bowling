@@ -1,6 +1,6 @@
 # Dux Bowling — website
 
-Next.js 14 (App Router) + TypeScript. No CSS framework: the design system in
+Next.js 16 (App Router) + TypeScript. No CSS framework: the design system in
 `app/globals.css` is lifted straight from the pitch deck, using the same two
 Dux Stripe fonts and the same navy / cream / orange palette.
 

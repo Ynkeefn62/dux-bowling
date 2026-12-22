@@ -54,10 +54,9 @@ async function confirm(kind: Kind, token: string): Promise<{ result: Result; row
 export default async function ConfirmPage({
   searchParams,
 }: {
-  searchParams: { k?: string; t?: string };
+  searchParams: Promise<{ k?: string; t?: string }>;
 }) {
-  const kind = searchParams.k;
-  const token = searchParams.t ?? '';
+  const { k: kind, t: token = '' } = await searchParams;
   const valid = isKind(kind) && UUID.test(token);
   const { result, row } = valid
     ? await confirm(kind, token)
