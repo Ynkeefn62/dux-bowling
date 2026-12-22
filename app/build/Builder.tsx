@@ -10,6 +10,9 @@ import { call, here, remember } from '../lib/browser';
 /** A finished bowler on its way to an account. It waits in this tab until it is safely saved. */
 type Kept = { recipe: Recipe; face: string; step: 'join' | 'whose'; guardian?: boolean; at: number };
 
+/** Ask for a picture first; the starter bowlers are for everyone who says no thanks. false goes back to starters only. */
+const PICTURE_FIRST = true;
+
 const HEAD: Record<Step, [string, string]> = {
   age: ['Keep your bowler', 'Make a free account and your bowler is here whenever you come back.'],
   who: ['Keep your bowler', "We'll email you a code, so there's no password to make up."],
@@ -77,7 +80,7 @@ export default function Builder({ me: signedIn, edit }: { me: Me | null; edit: B
       if (e.data?.type === 'dux-avatar:cancel') leave.current();
     };
     window.addEventListener('message', onMessage);
-    setSrc(`/avatar/creator.html?save=page&parent=${encodeURIComponent(window.location.origin)}`);
+    setSrc(`/avatar/creator.html?save=page&parent=${encodeURIComponent(window.location.origin)}${PICTURE_FIRST ? '&photo=on&policy=/privacy' : ''}${back || edit ? '&load=1' : ''}`);
     return () => window.removeEventListener('message', onMessage);
   }, [edit]);
   // The listener above is set up once; these always point at the latest state.
@@ -111,7 +114,7 @@ export default function Builder({ me: signedIn, edit }: { me: Me | null; edit: B
   return (
     <main className="build">
       <div className="build-frame" inert={open}>
-        {src && <iframe ref={frame} src={src} title="Build your bowler" />}
+        {src && <iframe ref={frame} src={src} title="Build your bowler" allow="camera" />}
       </div>
       {open && kept && (
         <div className="sheet-back">

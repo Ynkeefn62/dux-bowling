@@ -131,8 +131,8 @@ export default function Home() {
           <h2 className="stripe sec">Build your bowler</h2>
           <hr className="rule" />
           <p className="lede">
-            Your hair, your glasses, your shirt, your strike dance. Build a bowler that looks like you in a couple
-            of minutes, and it will be waiting on the scoreboard when the first Dux lanes open.
+            Take a picture, get a bowler that looks like you. Then make it yours: your hair, your glasses, your
+            shirt, your strike dance. It will be waiting on the scoreboard when the first Dux lanes open.
           </p>
           <BowlerLineup />
           <div className="btnrow">

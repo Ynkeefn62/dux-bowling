@@ -108,6 +108,18 @@ colors and dark mode.
 
 `registry.js` in there is the single list of every option. The creator, the server and the board all read it.
 
+### Starting from a picture
+
+The creator asks for a picture first. Anyone who says no thanks, turns the camera down or has a browser that can't do it
+gets the starter bowlers. Everything about the picture happens in the browser: `camera.js` runs a face reader (MediaPipe,
+in `public/avatar/vendor/face`, about 6 MB, fetched only after the person agrees), `read-face.js` turns proportions into
+slider values, and the picture is dropped. No route on this site accepts one, and `next.config.js` stops the creator from
+contacting any other site.
+
+- To switch it off, set `PICTURE_FIRST` to `false` in `app/build/Builder.tsx`.
+- The privacy policy describes exactly what it does. If you change one, change the other.
+- `build_site.py` needs `--photo` to include it.
+
 ## Database
 
 Both tables already exist in the `duxbowling` Supabase project. `supabase-migration.sql`

@@ -20,7 +20,8 @@
 <link rel="modulepreload" href="./sculpt.js">
 <link rel="modulepreload" href="./stage.js">
 <link rel="modulepreload" href="./wear.js">
-<link rel="preload" as="image" href="./tiles/starters.webp">
+<link rel="preload" as="image" href="./tiles/crew.webp">
+<link rel="preload" as="image" href="./tiles/starters.webp" fetchpriority="low">
 <style>
   @font-face { font-family: "Bowlby One"; src: url(./fonts/bowlby-one.woff2) format("woff2"); font-display: swap; }
   @font-face { font-family: Yellowtail; src: url(./fonts/yellowtail.woff2) format("woff2"); font-display: swap; }
@@ -52,7 +53,7 @@
     #top { grid-column: 1 / -1; } #bench { border-top: 0; border-left: 2px solid var(--ink); }
   }
 
-  @media (max-height: 460px) { .frame, .bar { height: 42px !important; } .frame .sum { display: none; } #cam h1 { padding: 6px !important; font-size: 18px !important; } .ask { padding: 8px var(--pad) 6px !important; font-size: 18px !important; } .foot { padding-top: 6px !important; padding-bottom: 6px !important; } .tools { grid-auto-flow: column; } }
+  @media (max-height: 460px) { .frame, .bar { height: 42px !important; } .frame .sum { display: none; } .ask { padding: 8px var(--pad) 6px !important; font-size: 18px !important; } .foot { padding-top: 6px !important; padding-bottom: 6px !important; } .tools { grid-auto-flow: column; } }
 
   /* ---------- the ten-frame strip: progress through the quick build */
   .frames { list-style: none; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); margin: 0; padding: 0; }
@@ -81,9 +82,9 @@
   .tool svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; } .tool:disabled { opacity: .35; }
   .tool.wide { width: auto; padding: 0 11px; font-weight: 700; font-size: 15px; }
   .pin { position: absolute; left: 10px; bottom: 10px; width: 88px; padding: 5px 5px 0; background: #fff; border: 1.5px solid var(--ink); transform: rotate(-2deg); } .pin.big { width: 156px; }
-  @media (max-height: 660px) { .pin { width: 62px; } .pin span { font-size: 11px; } }
   .pin img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; } .pin span { display: block; font: 600 13px/24px var(--label); text-align: center; }
   .pin .off { position: absolute; right: -14px; top: -8px; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; line-height: 30px; }
+  @media (max-height: 740px) { .pin { width: 70px; padding-bottom: 5px; } .pin span { display: none; } }
 
   /* ---------- the bench: question, choices, next */
   .ask { margin: 0; padding: 13px var(--pad) 9px; font: 400 21px/1.15 var(--display); text-wrap: balance; }
@@ -144,16 +145,35 @@
 
   /* ---------- full-page screens */
   .page { position: fixed; inset: 0; z-index: 5; overflow-y: auto; background: var(--sheet); padding: calc(20px + env(safe-area-inset-top)) var(--pad) calc(24px + env(safe-area-inset-bottom)); }
-  #quit { position: absolute; right: 8px; top: calc(8px + env(safe-area-inset-top)); } #quit:not([hidden]) ~ div h1 { padding-right: 44px; }
+  #quit { position: absolute; right: 8px; top: calc(8px + env(safe-area-inset-top)); } #quit:not([hidden]) ~ div h1 { padding-right: 44px; } .page h1:focus, #panel:focus { outline: 0; }
   .page > div { max-width: 760px; margin: 0 auto; } .page h1 { margin: 0 0 6px; font: 400 clamp(27px, 7.4vw, 42px)/1.08 var(--display); text-wrap: balance; } .page p { margin: 0 0 16px; font-size: 18px; max-width: 46ch; }
   .lineup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; } @media (min-width: 620px) { .lineup { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } }
   .seat { display: block; border: 2px solid var(--ink); background: var(--sheet); text-align: center; } .seat i { display: block; aspect-ratio: 1; background-color: var(--maple); background-repeat: no-repeat; border-bottom: 2px solid var(--ink); } .seat span { display: block; padding: 7px 2px; font: 600 15px/1.1 var(--label); } .seat:active { background: var(--orange-lit); }
-  .first { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 4px 14px; align-items: center; margin: 0 0 24px; padding: 14px; border: 2px solid var(--ink); background: var(--tint); } .first h2 { margin: 0 0 4px; font: 400 21px/1.12 var(--display); } .first p { margin: 0; font-size: 16px; } .first .go { grid-column: 1 / -1; width: 100%; margin-top: 10px; }
-  .finder { position: relative; aspect-ratio: 1; padding: 9px; background: linear-gradient(var(--ink) 0 0) 0 0 / 26px 4px, linear-gradient(var(--ink) 0 0) 0 0 / 4px 26px, linear-gradient(var(--ink) 0 0) 100% 0 / 26px 4px, linear-gradient(var(--ink) 0 0) 100% 0 / 4px 26px, linear-gradient(var(--ink) 0 0) 0 100% / 26px 4px, linear-gradient(var(--ink) 0 0) 0 100% / 4px 26px, linear-gradient(var(--ink) 0 0) 100% 100% / 26px 4px, linear-gradient(var(--ink) 0 0) 100% 100% / 4px 26px; background-repeat: no-repeat; } .finder i { display: block; height: 100%; }
-  .page h2.or { margin: 0 0 10px; font: 400 20px/1.15 var(--display); }
-  @media (min-width: 620px) { .first { grid-template-columns: 150px minmax(0, 1fr) auto; padding: 16px 20px; } .first .go { grid-column: auto; width: auto; margin: 0; } }
+  .page p + .text { margin: -10px 0 8px; }
 
-  .slip details { margin: 0 0 14px; } .slip summary { min-height: 32px; font-weight: 700; cursor: pointer; } .slip details p { margin: 6px 0 0; color: var(--ink-soft); }
+  /* <photo-start> */
+  /* ---------- photo start: the ask, the camera, and the check-over */
+  .marks { position: absolute; inset: 12px; pointer-events: none; --m: linear-gradient(#fff 0 0); background: var(--m) 0 0 / 34px 5px, var(--m) 0 0 / 5px 34px, var(--m) 100% 0 / 34px 5px, var(--m) 100% 0 / 5px 34px, var(--m) 0 100% / 34px 5px, var(--m) 0 100% / 5px 34px, var(--m) 100% 100% / 34px 5px, var(--m) 100% 100% / 5px 34px; background-repeat: no-repeat; filter: drop-shadow(0 1px 2px #12304f99); }
+  #start.asking { padding-bottom: 0; } #picture { min-height: calc(100dvh - 20px - env(safe-area-inset-top)); max-width: 600px; display: grid; grid-template-rows: 1fr auto; } #picture p { max-width: none; font-size: 17px; margin-bottom: 12px; }
+  #picture .resume { width: 100%; margin: 0 0 12px; } .finder { position: relative; overflow: hidden; margin: 0 0 14px; border: 2px solid var(--ink); background: #26305a; } .finder img { display: block; width: 100%; height: auto; aspect-ratio: 2.2; object-fit: cover; }
+  #picture details { margin: -4px 0 12px; } #picture summary { min-height: 32px; font-weight: 700; cursor: pointer; } #picture details p { margin: 6px 0 0; font-size: 16px; color: var(--ink-soft); } #picture details a { color: inherit; }
+  .agree { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; margin: 0 0 14px; padding: 12px; border: 2px solid var(--ink); font-weight: 700; cursor: pointer; } .agree input { width: 30px; height: 30px; margin: 0; accent-color: var(--orange); } .agree.first { background: var(--orange-lit); box-shadow: inset 0 0 0 2.5px var(--orange); } #picture .first:not(label) { margin-top: -6px; font-weight: 700; }
+  #picture .foot { position: sticky; bottom: 0; margin: 0 calc(var(--pad) * -1); } #pickPicture { grid-column: 1 / -1; } .go svg { width: 23px; height: 23px; margin: -4px 9px -6px 0; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linejoin: round; }
+  @media (min-width: 620px) and (min-height: 720px) { #picture { grid-template-rows: auto auto; align-content: start; } #picture .foot { position: static; margin: 0 0 24px; padding-inline: 0; border-top: 0; } }
+  #cam { position: fixed; inset: 0; z-index: 7; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #12304f; color: #fff; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #cam h1 { margin: 0; padding: 16px 60px 13px; font: 400 21px/1.15 var(--display); text-align: center; text-wrap: balance; } #cam .tool { color: #12304f; border-color: #12304f; } #camStop { z-index: 1; position: absolute; right: calc(8px + env(safe-area-inset-right)); top: calc(7px + env(safe-area-inset-top)); }
+  .eye { position: relative; overflow: hidden; background: #0b2238; } .eye video, .eye canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .mirror video, .mirror canvas { transform: scaleX(-1); } .eye .marks { inset: 7% 11%; }
+  .onair { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; white-space: nowrap; padding: 5px 9px; background: #12304fd9; font: 600 14px/1 var(--label); } .onair::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--orange); } .rolling .onair { display: none; }
+  .lane { position: relative; overflow: hidden; height: 122px; display: grid; place-items: center; color: #12304f; background: repeating-linear-gradient(0deg, #0000 0 calc(20% - 1px), #12304f2e calc(20% - 1px) 20%), var(--maple); } .slip .lane { height: 84px; margin: 0 0 14px; border: 2px solid var(--ink); }
+  .ball { display: block; width: 88px; height: 88px; border: 3px solid #12304f; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 0 8%, #fff0 9%), conic-gradient(from 20deg, #ff7a2f, #ffa263 18%, #ff7a2f 34%, #e35f17 60%, #ff7a2f); will-change: transform; } .slip .ball { width: 58px; height: 58px; } #camBall { border-radius: 50%; } #camBall:active .ball { scale: .93; } #camBall:disabled { cursor: default; } #camBall:disabled .ball { opacity: .55; } .rolling #camBall .ball { opacity: 1; }
+  .rolling .ball { animation: roll 1.7s linear infinite; } @keyframes roll { 50% { transform: translateX(calc(50vw + 60px)) rotate(400deg); } 50.01% { transform: translateX(calc(-50vw - 60px)) rotate(-400deg); } } .pct { position: absolute; right: 14px; bottom: 10px; font: 600 15px/1 var(--label); }
+  .rolling .eye::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; animation: flash .4s ease-out; } @keyframes flash { from { opacity: .85; } } #camFlip { position: absolute; right: 14px; top: 50%; translate: 0 -50%; border-radius: 50%; } .rolling #camFlip { display: none; }
+  @media (max-height: 640px) { .finder img { aspect-ratio: 2.9; object-position: 50% 40%; } }
+  @media (min-width: 700px) { #cam { padding-inline: max(0px, calc(50vw - 420px)); } .rolling .ball { animation-duration: 2s; } }
+  @media (max-height: 460px) { #cam:not(.turning) { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 128px; } #cam:not(.turning) .lane { grid-area: 1 / 2 / 3; height: auto; } #cam:not(.turning) #camStop { right: auto; left: calc(8px + env(safe-area-inset-left)); } #cam h1 { padding: 8px 60px; font-size: 18px; } #camFlip { top: auto; right: 50%; bottom: 10px; translate: 50% 0; } #picture .foot { grid-template-columns: auto auto minmax(0, 1fr); } #pickPicture { grid-column: auto; grid-row: 1; } }
+  .tones { max-width: 520px; height: 48px; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); border: 2px solid var(--ink); cursor: pointer; touch-action: pan-y; } .tones i { position: relative; pointer-events: none; } .tones .on { z-index: 1; margin: -3px 0; outline: 4px solid var(--ink); box-shadow: inset 0 0 0 3px var(--sheet); }
+  .fix { max-width: 520px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1.5px solid var(--rule); border-left: 1.5px solid var(--rule); } .fix button { display: block; padding: 2px 2px 8px; border-right: 1.5px solid var(--rule); border-bottom: 1.5px solid var(--rule); text-align: center; } .fix i { display: block; width: 100%; aspect-ratio: 1; } .fix i.chip { width: 62%; margin: 19%; aspect-ratio: 1; border: 1.5px solid #12304f40; border-radius: 3px; } .fix span { display: block; font: 700 15px/1.15 var(--ui); text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 2px; text-underline-offset: 3px; } .fix button:active { background: var(--orange-lit); }
+  /* </photo-start> */
   .frame .half { position: absolute; left: 50%; top: 16px; width: 18px; height: 18px; margin-left: -9px; fill: none; stroke: var(--orange); stroke-width: 3.4; stroke-linecap: round; opacity: 0; } .frame[data-spare="true"] .half { opacity: 1; } .frame[aria-current="step"] .half { stroke: var(--ink); }
   .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .veil { position: fixed; inset: 0; z-index: 8; display: grid; place-items: end center; background: #12304fb8; } .slip { width: min(520px, 100%); background: var(--sheet); border: 2px solid var(--ink); border-bottom: 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); } @media (min-width: 620px) { .veil { place-items: center; } .slip { border-bottom: 2px solid var(--ink); } } .slip h2 { margin: 0 0 6px; font: 400 22px/1.15 var(--display); } .slip p { margin: 0 0 14px; }
@@ -180,20 +200,40 @@
   </section>
   <section id="bench">
     <div id="ask"></div>
-    <div id="panel"></div>
+    <div id="panel" tabindex="-1"></div>
     <div id="foot"></div>
   </section>
 </div>
 
-<main class="page" id="start"><button class="tool" id="quit" aria-label="Close" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div>
-    <div id="plainStart"><h1>Pick the bowler closest to you</h1><p>Ten quick frames, and it'll look like you.</p></div>
-  <div class="lineup" id="lineup"></div>
-  <div class="row"><button class="back" id="surprise">Surprise me</button><button class="back" id="resume" hidden>Keep going with my last one</button></div>
-</div></main>
+<main class="page" id="start"><button class="tool" id="quit" aria-label="Close" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <!-- photo-start --><div id="picture" hidden>
+    <div>
+      <h1 tabindex="-1">Start with a picture</h1>
+      <p>We'll turn it into a bowler that looks like you. Then change anything you like.</p>
+      <button class="back resume" hidden>Keep going with my last one</button>
+      <div class="finder"><img id="crew" width="1200" height="600" alt="Seven cartoon bowlers squeezing into one selfie"><i class="marks"></i></div>
+      <p class="promise"><b>Your picture stays on this device.</b> It's measured here, never sent to us or anyone else, and gone when you save or leave.</p>
+      <details><summary>What it looks at</summary><p>The size and shape of the face, eyes, brows, nose and mouth. Skin, eye and hair color. Hairstyle, beard and glasses. It doesn't work out who anyone is, and it doesn't guess age, gender or race. <a id="policy" target="_blank" rel="noopener" hidden>Privacy policy</a></p></details>
+      <label class="agree" id="agree"><input type="checkbox" id="okFace"><span>Yes, measure the face in my picture. It's me and I'm 18 or older, or I'm this bowler's parent or guardian.</span></label>
+      <p class="first" id="tickFirst" role="alert" hidden>Tick this box first, then take your picture.</p>
+    </div>
+    <div class="foot"><button class="back" id="noPicture">No thanks</button><button class="go" id="takePicture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3.2L9 5h6l1.8 2.5H20a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5z"/><circle cx="12" cy="13" r="3.7"/></svg>Take a picture</button><button class="text" id="pickPicture">Use a photo I already have</button></div>
+  </div><!-- /photo-start -->
+  <div id="line"><h1 tabindex="-1">Pick the bowler closest to you</h1><p id="lineSay">Ten quick frames, and it'll look like you.</p>
+    <!-- photo-start --><button class="text" id="usePicture" hidden>Use a picture instead</button><!-- /photo-start -->
+    <div class="lineup" id="lineup"></div>
+    <div class="row"><button class="back" id="surprise">Surprise me</button><button class="back resume" hidden>Keep going with my last one</button></div></div>
+</main>
 
+<!-- photo-start --><section id="cam" hidden role="dialog" aria-modal="true" aria-labelledby="camSay">
+  <h1 id="camSay" aria-live="polite"></h1><button class="tool" id="camStop" aria-label="Close the camera"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="eye"><video id="camView" playsinline muted autoplay></video><canvas id="camShot"></canvas><i class="marks"></i><span class="onair">Camera on. Nothing is recorded.</span></div>
+  <div class="lane"><button id="camBall" aria-label="Take the picture"><i class="ball"></i></button><b class="pct" aria-hidden="true"></b><button class="tool" id="camFlip" aria-label="Switch to the other camera" hidden><svg viewBox="0 0 24 24"><path d="M4 10a8.2 8.2 0 0 1 14.5-3.3l2 2.3M20 14a8.2 8.2 0 0 1-14.5 3.3l-2-2.3"/><path d="M20.7 4.2V9h-4.8M3.3 19.8V15h4.8"/></svg></button></div>
+</section><!-- /photo-start -->
 
 <div class="veil" id="veil" hidden role="dialog" aria-modal="true" aria-labelledby="slipTitle"><div class="slip" id="slip"></div></div>
-<input type="file" id="photo" accept="image/*" hidden><div class="quiet" aria-live="polite" id="live"></div>
+<input type="file" id="photo" accept="image/*" hidden><!-- photo-start --><input type="file" id="faceSnap" accept="image/*" capture="user" hidden><input type="file" id="facePick" accept="image/*" hidden><!-- /photo-start -->
+<div class="quiet" aria-live="polite" id="live"></div>
 
 <script type="module">
 import * as R from './registry.js';
@@ -207,8 +247,10 @@ import TILES from './tiles/index.js';
  * the draft until the page answers { type: 'dux-avatar:saved' }.
  * ?sheets=strike,spare,gutter,turkey also bakes animated sprite sheets on save.
  * Same-page use: listen for the 'dux-avatar:save' event on window.
+ * ?photo=on asks for a picture first and shows the starters to anyone who'd rather not.
+ * ?policy=/privacy links your privacy policy from that page. ?load=1 waits for a bowler to be sent in, so the first page doesn't flash by.
  */
-const params = new URLSearchParams(location.search), PARENT = params.get('parent') || null, SHEETS = (params.get('sheets') || '').split(',').filter(Boolean), DEMO = !!window.DUX_DEMO, PAGE_SAVES = !!PARENT && params.get('save') === 'page', STILLS = ['wave', 'strike', 'spare', 'gutter', 'turkey'];
+const params = new URLSearchParams(location.search), PARENT = params.get('parent') || null, SHEETS = (params.get('sheets') || '').split(',').filter(Boolean), DEMO = !!window.DUX_DEMO, PAGE_SAVES = !!PARENT && params.get('save') === 'page', FACE = DEMO || params.get('photo') === 'on', STILLS = ['wave', 'strike', 'spare', 'gutter', 'turkey'];
 
 /** The quick build: ten frames, in the order that does most for recognition. */
 const FRAMES = [
@@ -259,7 +301,7 @@ $('look').onclick = () => view((S.view + 1) % 3);
 function remember() { past.push(JSON.stringify(recipe)); if (past.length > 80) past.shift(); ahead = []; touched = true; steps(); }
 function steps() { $('undo').disabled = !past.length; $('redo').disabled = !ahead.length; }
 function change(key, value) { if (JSON.stringify(get(key)) === JSON.stringify(value)) return; remember(); R.setPath(recipe, key, value); settle(key); mark(key); }
-function settle(key) { redraw(key); keep('dux-bowler-draft', { recipe, frame: S.frame, done: [...S.done] }); }
+function settle(key) { redraw(key); keep('dux-bowler-draft', { recipe, frame: S.frame, done: [...S.done], snap: !!S.face }); }
 /** Sliders and decks: one undo step per drag, a lighter mesh while the finger moves. */
 function drag(keys) { let open = false; return { move(vals) { if (!open) { remember(); open = true; } keys.forEach((k, i) => { R.setPath(recipe, k, vals[i]); redraw(k, 0.6); }); }, end() { if (!open) return; open = false; keys.forEach(settle); } }; }
 function jump(from, to) { if (!from.length) return; to.push(JSON.stringify(recipe)); recipe = JSON.parse(from.pop()); steps(); show(); panel(); }
@@ -341,9 +383,10 @@ $('pinned').onclick = () => $('pin').classList.toggle('big'); $('unpin').onclick
 function forget() { URL.revokeObjectURL($('pinned').src); $('pinned').removeAttribute('src'); $('pin').hidden = true; $('pin').classList.remove('big'); }
 
 /* ---------------------------------------------------------------- slips (dialogs) */
-let backTo = null;
+let front = () => {}; // which first page to show: photo start puts its own first
+let backTo = null, held = false; // held: working on it, so tapping beside the dialog doesn't close it
 function slip(title, text, ...buttons) { backTo = document.activeElement; $('slip').replaceChildren(el('h2', { id: 'slipTitle', textContent: title }), ...[].concat(text).map((t) => (typeof t === 'string' ? el('p', { textContent: t }) : t)), el('div', { className: 'row' }, ...buttons)); $('veil').hidden = false; $('slip').querySelector('button')?.focus(); }
-function unslip() { $('veil').hidden = true; backTo?.focus?.(); } $('veil').onclick = (e) => { if (e.target === $('veil') && S.mode !== 'saved') unslip(); }; addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('veil').hidden && S.mode !== 'saved') unslip(); });
+function unslip() { held = false; $('veil').hidden = true; backTo?.focus?.(); } $('veil').onclick = (e) => { if (e.target === $('veil') && S.mode !== 'saved' && !held) unslip(); }; addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('veil').hidden && S.mode !== 'saved' && !held) unslip(); });
 $('close').onclick = () => { if (!touched) return leave(); slip('Leave without saving?', "Your bowler stays in this browser, so you can pick it up again later.", el('button', { className: 'go', textContent: 'Keep building', onclick: unslip }), el('button', { className: 'back', textContent: 'Leave', onclick: () => { unslip(); leave(); } })); };
 function leave() { forget(); post({ type: 'dux-avatar:cancel' }); dispatchEvent(new CustomEvent('dux-avatar:cancel')); mode('start'); welcome(); }
 
@@ -378,14 +421,94 @@ function done() {
 }
 function celebrate() { const c = E.CLIPS.strike, still = matchMedia('(prefers-reduced-motion: reduce)').matches; S.view = 2; stage.zoom = 1; stage.room = 0.44; stage.frame('full'); avatar.userData.prepare('strike'); const t0 = performance.now(); (function play() { if (S.mode !== 'saved') return; const t = still ? c.dur : (performance.now() - t0) / 1000; avatar.userData.setTime('strike', t); stage.dirty(); needs = true; if (t < c.dur) requestAnimationFrame(play); })(); }
 
+/* <photo-start> ---------------------------------------------------- photo start
+ * The creator asks for a picture first. One picture, measured on this device, makes one premade bowler. Anyone who says no thanks, or
+ * whose browser can't do it, gets the starters. The picture and the measurements stay in memory and go when the bowler saves or leaves.
+ * No choices between several results, no expressions to make, and nothing around the face that reacts to it.
+ */
+let cam = null, agreed = false, stream = null, loaded = 0, facing = 'user', way = null, run = 0, turnedDown = false;
+const LINE = $('lineSay').textContent, LIVE = !!navigator.mediaDevices?.getUserMedia && window.isSecureContext, PHONE = matchMedia('(pointer: coarse)').matches;
+const READS = FACE && (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch { return false; } })(); // same test as canRead() in camera.js, before anything is downloaded
+let asking = READS;
+const pct = () => { for (const n of document.querySelectorAll('.pct')) n.textContent = loaded && loaded < 1 ? `${Math.round(loaded * 100)}%` : ''; }, paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 60)));
+const getReader = async () => { cam ??= await import('./camera.js'); return cam.openReader({ onProgress: (v) => { loaded = v; pct(); } }); };
+front = () => { $('picture').hidden = !asking; $('line').hidden = asking; $('start').classList.toggle('asking', asking); $('usePicture').hidden = !READS; $('lineSay').textContent = LINE; $('start').scrollTop = 0; };
+/** No thanks, or no way to take one: straight to the starters. */
+function pass(why) { run++; close(); asking = false; if (S.mode === 'start') front(); else { forget(); mode('start'); welcome(); } if (why) $('lineSay').textContent = why; $('line').querySelector('h1').focus({ preventScroll: true }); }
+/** Nothing is downloaded and no picture is looked at before the box is ticked. */
+function okay() { if (agreed) return true; $('agree').classList.add('first'); $('tickFirst').hidden = false; $('okFace').focus({ preventScroll: true }); $('agree').scrollIntoView({ block: 'center' }); return false; }
+$('okFace').onchange = () => { agreed = $('okFace').checked; $('agree').classList.remove('first'); $('tickFirst').hidden = true; if (agreed) getReader().catch(() => {}); };
+const file = (id) => () => $(id).click(), take = () => (LIVE ? camera() : (way = file('faceSnap'))());
+$('noPicture').onclick = () => pass(); $('usePicture').onclick = () => { asking = true; front(); $('picture').querySelector('h1').focus({ preventScroll: true }); };
+$('takePicture').onclick = () => { if (okay()) take(); }; $('pickPicture').onclick = () => { if (okay()) (way = file('facePick'))(); };
+
+async function camera() {
+  way = camera; const mine = ++run; let s = null, no = null; $('takePicture').disabled = true; if (DEMO) try { sessionStorage.setItem('dux-camera', String(Date.now())); } catch { /* fine */ } // claude.ai reloads the page when the camera is first allowed
+  try { cam ??= await import('./camera.js'); s = await cam.openCamera(facing); } catch (e) { no = e; if (DEMO && window.claude) await new Promise((r) => setTimeout(r, 1200)); }
+  $('takePicture').disabled = false; if (DEMO) try { sessionStorage.removeItem('dux-camera'); } catch { /* fine */ } if (mine !== run) return cam?.stopCamera(s); if (no) return noCamera(no);
+  cam.stopCamera(stream); stream = s; const v = $('camView'), box = $('cam'); box.className = facing === 'user' ? 'mirror' : ''; $('camShot').width = 0; $('camBall').disabled = true; $('camSay').textContent = 'Fill the frame, then tap the ball'; for (const n of box.querySelectorAll('.pct')) n.textContent = '';
+  const ready = () => { if (stream === s && v.videoWidth) { $('camBall').disabled = false; $('camBall').focus(); } }; v.onloadeddata = ready; v.srcObject = s; s.getVideoTracks()[0].onended = () => { if (stream === s) $('camStop').click(); };
+  box.hidden = false; $('start').inert = $('app').inert = true; $('camStop').focus(); v.play().then(ready, () => {}); getReader().catch(() => {});
+  if (PHONE) navigator.mediaDevices.enumerateDevices().then((d) => { $('camFlip').hidden = d.filter((x) => x.kind === 'videoinput').length < 2; }, () => {});
+}
+/** Saying no to the browser means the same as "No thanks". Anything else gets a way forward. */
+function noCamera(e) {
+  const off = /NotAllowed|Security/.test(e.name), none = /NotFound|Overconstrained/.test(e.name); if (off && S.mode === 'start' && !turnedDown) { turnedDown = true; return pass("No camera, no problem. Start from one of these, and in ten quick frames it'll look like you."); }
+  slip(none ? "We couldn't find a camera" : off ? 'The camera is off for this page' : "The camera didn't start", none ? 'You can use a photo you already have.' : off ? 'You can turn it on in your browser settings, or use a photo.' : 'Another app may be using it. Close that and try again, or use a photo.',
+    ...(none || off ? [] : [el('button', { className: 'go', textContent: 'Try again', onclick: () => { unslip(); camera(); } })]), el('button', { className: none || off ? 'go' : 'back', textContent: 'Use a photo', onclick: () => { unslip(); (way = file('facePick'))(); } }), instead());
+}
+function close() { cam?.stopCamera(stream); stream = null; $('camView').srcObject = null; $('camShot').width = 0; $('cam').hidden = true; $('cam').className = ''; $('start').inert = false; $('app').inert = S.mode === 'start'; }
+$('camStop').onclick = () => { run++; close(); if (S.mode === 'start') $('takePicture').focus(); }; addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('cam').hidden) $('camStop').click(); }); addEventListener('pagehide', close);
+$('camFlip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; cam.stopCamera(stream); camera(); };
+/** The ball is the shutter. The camera goes off the moment the picture is taken; the ball rolls while it is read. */
+$('camBall').onclick = async () => {
+  const mine = run, shot = cam.snap($('camView')), c = $('camShot'); c.width = shot.canvas.width; c.height = shot.canvas.height; c.getContext('2d').drawImage(shot.canvas, 0, 0); cam.stopCamera(stream); stream = null; $('camView').srcObject = null;
+  $('camBall').disabled = true; $('cam').classList.add('rolling'); $('camSay').textContent = 'Building your bowler…'; pct(); await read(mine, (r) => r.photo(shot.canvas, shot), close);
+};
+/** Look at one picture and make one bowler. */
+async function read(mine, look, done) { await paint(); try { const r = await look(await getReader()); if (mine !== run) return; done(); await meet(r); } catch (e) { if (mine !== run) return; console.error(e); done(); trouble(cam && loaded === 1 ? "That picture didn't work" : "The photo reader didn't load", cam && loaded === 1 ? 'Try another one, in good light.' : 'Check your connection and try again.'); } }
+for (const id of ['faceSnap', 'facePick']) $(id).onchange = (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; const mine = ++run; slip('Building your bowler…', el('div', { className: 'lane rolling', 'aria-hidden': 'true' }, el('i', { className: 'ball' }), el('b', { className: 'pct' })), el('button', { className: 'back', textContent: 'Cancel', onclick: () => { run++; unslip(); } })); held = true; pct();
+  read(mine, (r) => r.photo(f, { selfie: id === 'faceSnap' }), unslip);
+};
+const instead = () => (S.mode === 'check' ? el('button', { className: 'text', textContent: 'Keep this bowler', onclick: unslip }) : el('button', { className: 'text', textContent: 'Pick a bowler instead', onclick: () => { unslip(); pass(); } }));
+const trouble = (title, text) => slip(title, text, el('button', { className: 'go', textContent: 'Try again', onclick: () => { unslip(); way(); } }), way === camera ? el('button', { className: 'back', textContent: 'Use a photo', onclick: () => { unslip(); (way = file('facePick'))(); } }) : '', instead());
+/** From the check-over: another picture changes the face and keeps the outfit. */
+function another() { if (!agreed) { asking = true; mode('start'); return welcome(); } slip('Take another picture?', 'The new one changes the face and keeps the outfit.', el('button', { className: 'go', textContent: 'Take a picture', onclick: () => { unslip(); take(); } }), el('button', { className: 'back', textContent: 'Use a photo', onclick: () => { unslip(); (way = file('facePick'))(); } }), el('button', { className: 'text', textContent: 'Not now', onclick: unslip })); }
+const TIPS = { closer: 'move closer', straight: 'look straight at the camera', light: 'face a window or lamp', shades: 'take off your sunglasses', hat: 'take off your hat', eyes: 'keep your eyes open', mouth: 'close your mouth' };
+/** The picture for the pin: face in the middle, and only as much around it as the picture covers. */
+function closeUp(c) { const g = c.getContext('2d', { willReadFrequently: true }), on = (x, y) => g.getImageData(Math.min(c.width - 1, Math.max(0, x)), Math.min(c.height - 1, Math.max(0, y)), 1, 1).data[3] > 200; let w = 178; while (w > 84 && ![-1, 0, 1].every((i) => [-1, 0, 1].every((j) => on(180 + i * w, 224 + j * w * 1.25)))) w -= 6; const o = el('canvas', { width: 280, height: 350 }); o.getContext('2d').drawImage(c, 180 - w, 224 - w * 1.25, w * 2, w * 2.5, 0, 0, 280, 350); return o; }
+/** Reading in, one bowler out. */
+async function meet(reading) {
+  if (!reading) return trouble("We couldn't find a face", 'Face a window or lamp, fill the frame with your face, and take off any hat or sunglasses.');
+  const { toRecipe } = await import('./read-face.js'), age = S.face ? get('face.age') : 0.4, { recipe: part, notes } = toRecipe(reading, { age }), old = S.face ? recipe : null; if (old) for (const k of ['top', 'bottom', 'shoes', 'body', 'gear', 'extras', 'hat']) part[k] = old[k]; // a second photo changes the face, not the outfit
+  forget(); closeUp(reading.portrait).toBlob((b) => { if (!b) return; $('pinned').src = URL.createObjectURL(b); $('pin').hidden = false; }, 'image/jpeg', 0.9); begin(R.fromPartial(part), { mode: 'check', frame: 0, spare: [0, 2, 3, 4, 5, 6, 7], face: { tips: notes.tips.map((t) => TIPS[t]).slice(0, 2), unsure: !notes.skinSure } }); touched = true; S.filter['hair.style'] = R.HAIR[recipe.hair.style].group; settle('hair.style'); say("Here's your bowler. Fix anything that's off.");
+}
+/** The check-over: age (never guessed), skin tone (always confirmed), then a way into every part. */
+function checkOver(p) {
+  ask(''); const ages = el('div', { className: 'steps5' }, ...AGES.map(([t, v]) => el('button', { textContent: t, 'aria-pressed': String(Math.abs(get('face.age') - v) < 0.09), onclick: (e) => { change('face.age', v); S.done.add(1); ages.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } })));
+  const part = (label, frame, key, color, tab = 0) => { const pic = el('i', color ? { className: 'chip', style: `background:${get(key) || get('hair.color')}` } : {}); if (!color) picture(pic, key, get(key), SEC[key]); return el('button', { onclick: () => { go(frame); if (tab) { S.tab = tab; panel(); } } }, pic, el('span', { textContent: label })); };
+  // skin: the bowler has the last word, every time. One wide control: tap anywhere or slide along it and the bowler follows
+  const SK = R.PALETTES.skin.slice(0, 14), tones = el('div', { className: 'tones', role: 'slider', tabIndex: 0, 'aria-label': 'Skin tone', 'aria-valuemin': 1, 'aria-valuemax': SK.length }, ...SK.map((c) => el('i', { style: `background:${c}` }))), d = drag(['skin.tone']), mark = () => { const k = SK.indexOf(get('skin.tone')); [...tones.children].forEach((c, i) => c.classList.toggle('on', i === k)); tones.setAttribute('aria-valuenow', k + 1); tones.setAttribute('aria-valuetext', `Tone ${k + 1} of ${SK.length}, light to deep`); };
+  const tone = (i) => { const c = SK[Math.max(0, Math.min(SK.length - 1, i))]; if (c === get('skin.tone')) return; d.move([c]); S.done.add(0); S.face.unsure = false; mark(); }, at = (e) => { const b = tones.getBoundingClientRect(); tone(Math.floor((e.clientX - b.left) / b.width * SK.length)); };
+  tones.onpointerdown = (e) => { tones.setPointerCapture(e.pointerId); at(e); }; tones.onpointermove = (e) => { if (tones.hasPointerCapture(e.pointerId)) at(e); }; tones.onpointerup = tones.onpointercancel = () => d.end();
+  tones.onkeydown = (e) => { const k = SK.indexOf(get('skin.tone')), to = { ArrowRight: k + 1, ArrowUp: k + 1, ArrowLeft: k - 1, ArrowDown: k - 1, Home: 0, End: 13 }[e.key]; if (to === undefined) return; e.preventDefault(); tone(to); d.end(); }; mark();
+  p.replaceChildren(el('div', { className: 'sec', style: 'padding-top:12px' }, el('h2', { textContent: 'How old do you look?' }), ages), el('div', { className: 'sec' }, el('h2', { textContent: S.face.unsure ? 'Skin tone was hard to see. Tap the closest.' : 'Is this your skin tone?' }), tones), el('div', { className: 'sec' }, el('h2', { textContent: "Tap anything that's off" }), el('div', { className: 'fix' }, part('Hair', 3, 'hair.style'), part('Color', 4, 'hair.color', true), part('Face', 2, 'face.shape'), part('Eyes', 5, 'eyes.shape'), part('Brows', 6, 'brows.style'), part('Nose', 6, 'nose.style'), part('Glasses', 7, 'glasses.style'), part('Beard', 7, 'facialHair.style', false, 1))), el('div', { className: 'sec' }, ...(S.face.tips.length ? [el('p', { className: 'note', textContent: `For a closer match, ${S.face.tips.join(' and ')}.` })] : []), el('button', { className: 'text', textContent: 'Fine-tune with quick questions', onclick: () => go(8) })));
+  foot(el('button', { className: 'back', textContent: 'Try again', onclick: another }), el('button', { className: 'go', textContent: 'Looks like me', onclick: () => { cam?.closeReader(); for (let i = 0; i < 9; i++) S.done.add(i); go(9); } }));
+}
+if (READS) $('crew').src = './tiles/crew.webp';
+{ const p = params.get('policy'); if (/^\/(?!\/)/.test(p || '')) { $('policy').href = p; $('policy').hidden = false; } }
+if (DEMO) try { if (Date.now() - Number(sessionStorage.getItem('dux-camera') || 0) < 180000) { sessionStorage.removeItem('dux-camera'); $('okFace').checked = agreed = true; $('takePicture').focus(); } } catch { /* fine */ }
+/* </photo-start> */
+
 /* ---------------------------------------------------------------- start */
-function begin(r, o = {}) { recipe = R.normalizeRecipe(r); past = []; ahead = []; touched = false; steps(); Object.assign(S, { frame: o.frame || 0, done: new Set(o.done || []), spare: new Set(o.spare || []), face: o.face || null, fresh: -1, dial: 0, filter: {} }); view(1); mode(o.mode || 'frames'); show(); }
-function welcome() { const d = keep('dux-bowler-draft'); $('resume').hidden = !d?.recipe; $('resume').onclick = () => begin(d.recipe, d); }
+function begin(r, o = {}) { recipe = R.normalizeRecipe(r); past = []; ahead = []; touched = false; steps(); Object.assign(S, { frame: o.frame || 0, done: new Set(o.done || []), spare: new Set(o.spare || []), face: o.face || null, fresh: -1, dial: 0, filter: {} }); view(1); mode(o.mode || 'frames'); show(); if (!$('app').contains(document.activeElement)) $('panel').focus({ preventScroll: true }); }
+function welcome() { const d = keep('dux-bowler-draft'); for (const b of document.querySelectorAll('.resume')) { b.hidden = !d?.recipe; b.onclick = () => begin(d.recipe, d.snap ? { ...d, mode: 'check', face: { tips: [] } } : d); } front(); }
 $('lineup').replaceChildren(...Object.entries(R.STARTERS).map(([id, s]) => { const pic = el('i'); picture(pic, 'starters', id); return el('button', { className: 'seat', onclick: () => begin(R.starterRecipe(id)) }, pic, el('span', { textContent: s.label })); }));
 $('quit').hidden = !PARENT; $('quit').onclick = () => post({ type: 'dux-avatar:cancel' });
 $('surprise').onclick = () => begin(R.randomRecipe(Math.floor(Math.random() * 1e9)));
 addEventListener('message', (e) => { if (!PARENT || e.origin !== PARENT) return; if (e.data?.type === 'dux-avatar:saved') { touched = false; forget(); keep('dux-bowler-draft', null); return; } if (e.data?.type !== 'dux-avatar:load') return; if (Array.isArray(e.data.nearby)) nearby = e.data.nearby.filter((n) => n?.recipe).map((n) => ({ id: String(n.id), name: String(n.name || 'another bowler').slice(0, 40), recipe: n.recipe })); if (e.data.recipe) { begin(e.data.recipe, { mode: 'shop' }); if (e.data.unsaved) { touched = true; settle('skin.tone'); } } });
-welcome(); post({ type: 'dux-avatar:ready' }); engine.then(() => { window.duxCreatorReady = true; window.duxCreator = { get recipe() { return recipe; }, begin, get state() { return S; } }; }, () => { window.duxCreatorReady = true; });
+welcome(); if (PARENT && params.has('load')) { $('start').hidden = true; setTimeout(() => { if (!recipe) $('start').hidden = false; }, 4000); } post({ type: 'dux-avatar:ready' }); engine.then(() => { window.duxCreatorReady = true; window.duxCreator = { get recipe() { return recipe; }, begin, get state() { return S; } }; }, () => { window.duxCreatorReady = true; });
 </script>
 </body>
 </html>
