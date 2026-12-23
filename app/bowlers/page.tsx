@@ -34,8 +34,9 @@ export default function BowlersPage() {
           </h2>
           <hr className="rule" />
           <p className="lede">
-            Start from the one closest to you, then answer ten quick frames about your face, hair and shirt. It
-            takes a couple of minutes, it is free, and it will be waiting for you when the first lanes open.
+            Take a picture and get a bowler that looks like you, or start from one of these. Then change
+            anything you like, from your glasses to your shirt. The picture never leaves your phone, it is all
+            free, and your bowler will be waiting for you when the first lanes open.
           </p>
           <BowlerLineup />
           <div className="btnrow" style={{ marginBottom: 26 }}>

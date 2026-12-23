@@ -24,22 +24,44 @@ export default function PrivacyPage() {
           </p>
 
           <h2 className="stripe">What we collect</h2>
-          <p>Only what you type into one of our forms or choose while building a bowler. We do not collect anything else.</p>
+          <p>Only what you type into one of our forms, and the bowlers you save. We do not collect anything else.</p>
           <ul>
             <li><b>Bowling alley questionnaire:</b> your name, role, email, optional phone, your alley&apos;s name and location, and your answers about your machines and your business.</li>
             <li><b>Bowler signup:</b> your name, email, optionally your home alley, how often you bowl, whether you bowl in leagues or tournaments, and any ideas you share.</li>
             <li><b>Investor enquiry:</b> your name, email, optional organization, investor type, whether you want to meet, and your questions.</li>
             <li><b>Bowler account:</b> your first and last name, email, whether you are 13 to 17 or 18 and over, optionally your home alley, and whether you want to be on the public board. We ask for the month and year you were born to work out your age group, and we do not keep them.</li>
-            <li><b>Your bowlers:</b> the choices you made for each one, such as hair, glasses and shirt, any name or number on the shirt, and any nickname you gave it. That is a list of cartoon options. It is not a photo, and it is not measured from your face.</li>
+            <li><b>Your bowlers:</b> the options that make up each one, such as hair, glasses and shirt, any name or number on the shirt, and any nickname you gave it. That is a list of cartoon options, not a picture of you.</li>
           </ul>
           <p>
-            You can build a bowler without an account. Until you save it, it exists only in your own browser. If you
-            pin a photo next to your bowler to compare the two, the photo stays on your device and is never sent to us.
+            You can build a bowler without an account. Until you save it, it exists only in your own browser.
           </p>
           <p>
             We do not use web analytics, advertising tools or tracking pixels, and nothing on this site sets a
             third-party cookie unless you play one of our videos (see YouTube, below). We do not build profiles
             on visitors, and we do not track you across other websites.
+          </p>
+
+          <h2 className="stripe">Starting your bowler from a picture</h2>
+          <p>
+            The bowler builder offers to start from a picture. You can say no thanks and start from one of our
+            bowlers instead, and everything else works the same.
+          </p>
+          <p>
+            If you do use a picture, your own phone or computer does all the work. It finds the face, measures its
+            proportions (the face, eyes, brows, nose and mouth), and looks at skin, eye and hair color, hairstyle,
+            beard and glasses. Then it picks the cartoon options that come closest. It does not work out who anyone
+            is, it does not guess age, gender or race, and it is not used for anything else.
+          </p>
+          <p>
+            The picture and the measurements never leave your device, and neither does a photo you pin beside your
+            bowler to compare the two. They are not sent to us or to anyone else, we cannot see them, and we keep no
+            copy because we never have one. Your device lets go of them when you save your bowler, leave the builder or
+            close the page. If you save, what we store is the finished cartoon: the same list of options as any other
+            bowler, which you can change at any time.
+          </p>
+          <p>
+            The builder asks for your OK before it looks at a picture, every time you open it. Please use only a
+            picture of yourself if you are 18 or older, or of a child if you are their parent or guardian.
           </p>
 
           <h2 className="stripe">Signing in</h2>
@@ -124,6 +146,10 @@ export default function PrivacyPage() {
             Anyone can play with the bowler builder, because building one does not send us anything. Keeping one
             takes an account, and accounts are for people 13 and over. We ask when you were born before we ask for
             anything else. If the answer is under 13, we do not ask for a name or an email, and nothing is sent to us.
+          </p>
+          <p>
+            Starting from a picture is for adults, and for parents and guardians to do for their child. Everyone else
+            can say no thanks and start from one of our bowlers.
           </p>
           <p>
             A parent or guardian can keep a child&apos;s bowler on their own account, with the parent&apos;s own details.

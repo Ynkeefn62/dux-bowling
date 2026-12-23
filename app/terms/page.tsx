@@ -59,7 +59,8 @@ export default function TermsPage() {
           <h2 className="stripe">Your bowler</h2>
           <p>
             Have fun with it, and keep it friendly: nothing hateful, obscene or threatening in names or on shirts, and
-            no passing yourself off as somebody else. You are welcome to use pictures of your bowler for anything
+            no passing yourself off as somebody else. If you start from a picture, use one of yourself if you are 18 or
+            older, or of a child if you are their parent or guardian, and never of anybody else. You are welcome to use pictures of your bowler for anything
             personal. The builder and the artwork behind it stay ours. You let us store your bowler and show it where
             you choose to have it shown, such as the public board, and on Dux lanes you play on once there are some. It
             is a free extra on a site that is still being built, so its looks and features may change.
