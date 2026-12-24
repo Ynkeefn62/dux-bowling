@@ -18,6 +18,8 @@ export function rack(form, mask, { pick, down } = {}) {
   f.spots.forEach(([x, z], i) => { const on = has(mask, i), g = svg('g', { class: `pin${on ? ' on' : ''}${f.king === i ? ' king' : ''}${down && has(down, i) ? ' fell' : ''}`, ...(pick ? { role: 'button', tabindex: 0, 'aria-pressed': String(!!on), 'aria-label': `Pin ${pinName(form, i)}` } : {}) }, svg('circle', { cx: x, cy: z, r: 4.7 })); if (pick) { const t = svg('text', { x, y: z + 1.55, 'text-anchor': 'middle' }); t.textContent = pinName(form, i); g.append(t); g.addEventListener('click', () => pick(i)); g.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pick(i); } }); } el.append(g); });
   return el;
 }
+/** An address people can read off a screen and type in. Previews and tests show their own. */
+export const place = (path) => (/(^|\.)duxbowling\.com$/.test(location.hostname) ? 'duxbowling.com' : location.host) + path;
 /** Things kept on this device. Never throws. */
 export const keep = { get(k, d = null) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -44,4 +44,4 @@ export const sound = {
 };
 for (const k of ['play', 'pin', 'roll', 'gutter', 'pit', 'sweep', 'tap', 'notes', 'clap', 'strike', 'spare', 'win', 'prize', 'no']) { const f = sound[k]; sound[k] = function (...a) { try { return f.apply(this, a); } catch (e) { console.warn('[sound]', e); return k === 'roll' ? { stop() {} } : null; } }; } // never worth stopping a game for
 /** A short buzz, where phones allow it. */
-export const buzz = (p) => { try { navigator.vibrate?.(p); } catch {} };
+export const buzz = (p) => { try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(p); } catch {} };

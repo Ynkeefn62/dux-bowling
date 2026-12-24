@@ -12,6 +12,9 @@ export function online() {
   conn.then((c) => { if (!c) conn = null; }, () => { conn = null; }); return conn;
 }
 
+/** Phones wake up holding dead connections. Ask for a sign of life, and if none comes, start a new one now instead of half a minute from now. */
+export function nudge() { conn?.then((c) => { if (!c?.isConnected()) return; c.sendHeartbeat(); setTimeout(() => { if (c.pendingHeartbeatRef) c.sendHeartbeat(); }, 2500); }, () => {}); }
+
 /** A device's own name for itself, for as long as this tab is open. */
 export const DEV = (() => { let k = null; try { k = sessionStorage.getItem('dux-dev'); } catch {} if (!/^[a-z0-9]{10}$/.test(k || '')) { k = Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''); try { sessionStorage.setItem('dux-dev', k); } catch {} } return k; })();
 
@@ -27,7 +30,7 @@ export class Channel {
     const ch = (this.ch = c.channel(this.topic, { config: { broadcast: { self: false, ack: false }, presence: { key: DEV } } }));
     ch.on('broadcast', { event: 'm' }, ({ payload }) => { if (payload && typeof payload === 'object' && typeof payload.t === 'string' && typeof payload.f === 'string' && payload.f !== DEV) this.on.say?.(payload, payload.f); });
     ch.on('presence', { event: 'sync' }, () => { const s = ch.presenceState(), out = {}; for (const k in s) { const m = s[k]?.at(-1); if (m && Object.keys(out).length < 60) out[k] = m; } this.others = out; this.on.who?.(out); });
-    ch.subscribe((s) => { if (this.closed) return; if (s === 'SUBSCRIBED') { this.up = true; ch.track(this.meta); this.on.state?.('on'); for (const m of this.queue.splice(0)) this.say(m); } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') { this.up = false; this.on.state?.('lost'); } });
+    ch.subscribe((s) => { if (this.closed) return; if (s === 'SUBSCRIBED') { this.up = true; ch.track(this.meta); this.on.state?.('on'); for (const m of this.queue.splice(0)) this.say(m); } else { this.up = false; this.on.state?.('lost'); if (s === 'CLOSED') setTimeout(() => { if (!this.closed) this.open(); }, 1000 + Math.random() * 1500); } }); // the client retries lost ones itself, but not ones the server closed
   }
   say(m) { if (!this.up) { if (this.queue.length < 20) this.queue.push(m); return; } this.ch.send({ type: 'broadcast', event: 'm', payload: { ...m, f: DEV } }).catch?.(() => {}); }
   be(meta) { this.meta = { ...this.meta, ...meta }; if (this.up) this.ch.track(this.meta); }

@@ -59,17 +59,19 @@ class House {
   join(no, role, { onCheer, onFull } = {}) {
     this.leave(); this.no = no; this.onCheer = onCheer; this.role = role; this.ch = new Channel('dux-house-' + no, { lane: -1, at: Date.now() }, { who: (w) => { this.seen = w; this.real(w); this.claim(onFull); this.onWho?.(); }, say: (m, f) => this.hear(m, f) });
   }
+  /** The lane this device has claimed, or -1. */
+  get lane() { return this.ch ? int(this.ch.meta.lane, -1, LANES - 1, -1) : -1; }
   leave() { this.ch?.close(); this.ch = null; this.seen = {}; }
   taken(w = this.seen || {}) { const t = new Map(); for (const [dev, m] of Object.entries(w)) { const n = int(m.lane, -1, LANES - 1, -1); if (n < 0) continue; const o = t.get(n); if (!o || (+m.at || 0) < (+w[o].at || 0) || ((+m.at || 0) === (+w[o].at || 0) && dev < o)) t.set(n, dev); } return t; }
-  /** Take a lane near the middle that nobody has; give it up if someone had it first. */
-  claim(onFull) { if (this.role !== 'captain' || !this.ch) return; const t = this.taken(), me = this.seen?.[DEV]; if (!me) return; const mine = int(this.ch.meta.lane, -1, LANES - 1, -1); if (mine >= 0 && (t.get(mine) === DEV || !t.has(mine))) return; const free = [5, 6, 4, 7, 3, 8, 2, 9, 1, 10, 0, 11].filter((i) => !t.has(i)); if (!free.length) return onFull?.(); const lane = mine < 0 && free.includes(this.alley.mine) ? this.alley.mine : free[(Math.random() * Math.min(3, free.length)) | 0]; this.ch.be({ lane }); this.onLane?.(lane); }
+  /** Take a lane near the middle that nobody has; give it up if a stranger had it first. Whoever takes over a table keeps its lane. */
+  claim(onFull) { if (this.role !== 'captain' || !this.ch) return; const t = this.taken(), me = this.seen?.[DEV]; if (!me) return; const mine = this.lane, open = (i) => !t.has(i) || t.get(i) === DEV || !!this.met?.(t.get(i)); if (mine >= 0 && open(mine)) return; const free = [5, 6, 4, 7, 3, 8, 2, 9, 1, 10, 0, 11].filter(open); if (!free.length) return onFull?.(); const lane = mine < 0 && free.includes(this.alley.mine) ? this.alley.mine : free[(Math.random() * Math.min(3, free.length)) | 0]; this.ch.be({ lane }); this.onLane?.(lane); }
   /** Tell the room what you are bowling. */
   announce(o) { this.ch?.be(o); }
   tell(m) { this.ch?.say(m); }
   real(w) {
     const t = this.taken(w); for (let i = 0; i < LANES; i++) {
       const dev = t.get(i), l = this.lanes[i]; if (i === this.alley.mine || dev === DEV) { if (l && i === this.alley.mine) this.drop(i); continue; }
-      if (!dev) { if (l && !l.bot) { this.drop(i); this.seatBots(i); } else if (!l) this.seatBots(i); continue; }
+      if (!dev || this.ours?.(dev)) { if (l && !l.bot) { this.drop(i); this.seatBots(i); } else if (!l) this.seatBots(i); continue; } // nobody there, or it's our own table still on its way over
       const m = w[dev], form = FORMS[m.form] ? m.form : null; if (!form) continue; const key = [dev, m.game, form, m.mode].join(); if (l && !l.bot && l.key === key) { l.ppl = m.ppl; continue; } this.drop(i);
       const ppl = (Array.isArray(m.ppl) ? m.ppl : []).slice(0, 6), names = ppl.map((p) => NICKS[int(p?.n, 0, NICKS.length - 1, 0)]), L = (this.lanes[i] = { key, dev, form, mode: MODES[m.mode] ? m.mode : 'standard', names, looks: ppl.map((p) => normalizeRecipe(p?.look || {})), balls: ppl.map((p) => cleanBall(p?.ball)), up: int(m.up, 0, 5, 0), rows: names.map((n, k) => ({ name: n, total: int(m.tot?.[k], 0, 99999, 0), up: k === int(m.up, 0, 5, 0) })), todo: [], wait: 0, ex: new Extra(this.alley, this.cut, i) });
       const lane = this.alley.lanes[i]; lane.setForm(form); lane.rack(int(m.set, 0, FORMS[form].all, FORMS[form].all) & FORMS[form].all); this.dress(i); this.screen(i);
