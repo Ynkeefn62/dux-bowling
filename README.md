@@ -15,7 +15,7 @@ Dux Stripe fonts and the same navy / cream / orange palette.
 | `/build`   | The bowler creator, full screen. Build first; the account comes when they press Save. `?edit=<id>` opens a saved bowler. |
 | `/play`    | Dux Lanes, the bowling game: seven forms, five mini games, twelve lanes, friends by link. `?lane=<code>` joins a lane. |
 | `/tv`      | The same alley for a big screen. Shows a code; phones that scan it become the balls. |
-| `/advertise` | What a sponsor gets, and an email button. |
+| `/advertise` | What a sponsor gets, and an email button. Spots open in 2027. |
 | `/account` | My bowler: the bowler live on the lane, every bowler on the account, board switch, home alley, sign out, delete account. Signed out, it is the sign-in page. |
 
 ## Theming
@@ -148,6 +148,8 @@ the files. The avatars come from the avatar kit in `public/avatar/`.
 - Without `supabase-play.sql` the game still works; scores just stay on each device.
 
 ### Putting up a sponsor's sign
+
+No paid signs before January 1, 2027. Move the Vercel project to a plan that allows commercial use before the first one goes up.
 
 1. Add their logo to `public/ads/` (PNG, SVG or JPG, up to about 200 KB). Skip this for a plain text sign.
 2. In Supabase, open the `dux_play_ads` table and insert a row: `id` (short, like `acme`), `name`, `line`, `url`, `image` (like

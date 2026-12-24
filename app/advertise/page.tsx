@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Advertise in Dux Lanes',
-  description: 'Put your name on the walls of a twelve-lane bowling alley people play in their browsers and on their TVs.',
+  description: 'Put your name on the walls of a twelve-lane bowling alley people play in their browsers and on their TVs. Spots open in 2027.',
   alternates: { canonical: '/advertise' },
 };
 
@@ -13,7 +13,7 @@ const SPOTS = [
   { name: 'On the scoreboards', body: 'The screens over any lane that is open, at eye level down the whole house.' },
   { name: 'With the final score', body: 'A card people can tap when the game ends. It opens your website.' },
 ];
-const MAIL = 'mailto:andrew@duxbowling.com?subject=Advertising%20in%20Dux%20Lanes&body=Business%20name%3A%0AWebsite%3A%0AWhat%20you%27d%20like%20bowlers%20to%20know%3A%0A';
+const MAIL = 'mailto:andrew@duxbowling.com?subject=Advertising%20in%20Dux%20Lanes%20in%202027&body=Business%20name%3A%0AWebsite%3A%0AWhat%20you%27d%20like%20bowlers%20to%20know%3A%0A';
 
 export default function AdvertisePage() {
   return (
@@ -24,10 +24,11 @@ export default function AdvertisePage() {
           <hr className="rule" />
           <p className="lede">
             <Link className="txt" href="/play">Dux Lanes</Link> is a free bowling game on this site: twelve lanes, seven ways to bowl, on
-            phones, computers and TVs. Like any good alley, it has signs on the walls. One of them can be yours.
+            phones, computers and TVs. Like any good alley, it has signs on the walls. Sponsor spots open in 2027, and one
+            of them can be yours.
           </p>
           <div className="btnrow" style={{ marginTop: 20 }}>
-            <a className="btn primary" href={MAIL}>Ask about a spot</a>
+            <a className="btn primary" href={MAIL}>Ask about a 2027 spot</a>
             <Link className="btn" href="/play">See the alley</Link>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}

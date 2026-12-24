@@ -8,7 +8,7 @@ export const HOUSE_ADS = [
   { id: 'house-one', house: true, name: 'One pinsetter', line: 'Every way to bowl', bg: '#efe2c4', ink: '#141a30', accent: '#d96a29', url: '/learn' },
   { id: 'house-vote', house: true, name: 'Vote for your game', line: 'What should your alley add?', bg: '#d96a29', ink: '#fff6e6', accent: '#141a30', url: '/bowlers' },
   { id: 'house-build', house: true, name: 'Build your bowler', line: 'From one picture', bg: '#1d5fa3', ink: '#fff6e6', accent: '#f3c63f', url: '/build' },
-  { id: 'house-spot', house: true, name: 'Your ad here', line: 'duxbowling.com/advertise', bg: '#141a30', ink: '#e8834a', accent: '#e8834a', url: '/advertise' },
+  { id: 'house-spot', house: true, name: 'Your ad here', line: 'Spots open in 2027', bg: '#141a30', ink: '#e8834a', accent: '#e8834a', url: '/advertise' },
 ];
 export const SPOTS = { mask: 'Panels beside your lane', wall: 'Side wall posters', screens: 'Screens on open lanes', card: 'Results card' };
 const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v) ? v : d), text = (v, n) => String(v ?? '').replace(/[<>]/g, '').slice(0, n);

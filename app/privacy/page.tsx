@@ -93,9 +93,10 @@ export default function PrivacyPage() {
             None of it is stored.
           </p>
           <p>
-            <b>Signs on the walls.</b> Like any alley, ours has sponsors. Their signs are pictures we put there ourselves, and paid
-            ones say Sponsor. We count how many times a sign was on screen and tapped each day, and nothing about who was looking.
-            Tapping one opens the sponsor&apos;s own website, which has its own policy.
+            <b>Signs on the walls.</b> Like any alley, ours has signs. They are all ours for now, and some may be from sponsors starting in
+            2027. Those are pictures we put there ourselves, and paid ones say Sponsor. We count how many times a sponsor&apos;s sign was
+            on screen and tapped each day, and nothing about who was looking. Tapping one opens the sponsor&apos;s own website, which has
+            its own policy.
           </p>
 
           <h2 className="stripe">Signing in</h2>
