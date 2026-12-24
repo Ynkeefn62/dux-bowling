@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description: 'What Dux Bowling collects, why, and how to have it removed.',
 };
 
-const UPDATED = 'December 22, 2026';
+const UPDATED = 'December 24, 2026';
 
 export default function PrivacyPage() {
   return (
@@ -24,7 +24,7 @@ export default function PrivacyPage() {
           </p>
 
           <h2 className="stripe">What we collect</h2>
-          <p>Only what you type into one of our forms, and the bowlers you save. We do not collect anything else.</p>
+          <p>Only what you type into one of our forms, the bowlers you save, and your scores if you play our game signed in. We do not collect anything else.</p>
           <ul>
             <li><b>Bowling alley questionnaire:</b> your name, role, email, optional phone, your alley&apos;s name and location, and your answers about your machines and your business.</li>
             <li><b>Bowler signup:</b> your name, email, optionally your home alley, how often you bowl, whether you bowl in leagues or tournaments, and any ideas you share.</li>
@@ -33,7 +33,11 @@ export default function PrivacyPage() {
             <li><b>Your bowlers:</b> the options that make up each one, such as hair, glasses and shirt, any name or number on the shirt, and any nickname you gave it. That is a list of cartoon options, not a picture of you.</li>
           </ul>
           <p>
-            You can build a bowler without an account. Until you save it, it exists only in your own browser.
+            <b>Your games:</b> if you bowl in Dux Lanes while signed in, we keep each finished game (which kind, the score, strikes,
+            spares and pins, and when) and the awards it earned you.
+          </p>
+          <p>
+            You can build a bowler, and bowl, without an account. Until you save it, it exists only in your own browser.
           </p>
           <p>
             We do not use web analytics, advertising tools or tracking pixels, and nothing on this site sets a
@@ -62,6 +66,36 @@ export default function PrivacyPage() {
           <p>
             The builder asks for your OK before it looks at a picture, every time you open it. Please use only a
             picture of yourself if you are 18 or older, or of a child if you are their parent or guardian.
+          </p>
+
+          <h2 className="stripe">Bowling in Dux Lanes</h2>
+          <p>
+            You can play without an account and without telling us anything. Your scores, awards and settings then stay in your own
+            browser. Clearing its data for this site clears them.
+          </p>
+          <p>
+            <b>Swinging your phone.</b> If you choose to bowl that way, the game reads your phone&apos;s rotation sensor while you
+            hold the button down, works out one throw (how fast, which way, how much hook) and forgets the rest. The readings are
+            not saved or sent anywhere.
+          </p>
+          <p>
+            <b>Friends and TVs.</b> When you open your lane to friends or put it on a TV, the phones and TVs that have your
+            lane&apos;s code see the name you typed, your bowler, and each ball. Anyone with the code can join, so share it only with
+            people you know. A nickname is fine, and a good idea for kids.
+          </p>
+          <p>
+            <b>The other lanes.</b> People you don&apos;t know may be bowling on the lanes beside you. They see a nickname from our own
+            list, your bowler without the name or number on its shirt, your ball and your score. They never see your name, and the
+            only thing they can send is a cheer from a short list. You can turn this off under your own bowler.
+          </p>
+          <p>
+            All of that travels through a live connection run by Supabase, which sees your network address the way any website does.
+            None of it is stored.
+          </p>
+          <p>
+            <b>Signs on the walls.</b> Like any alley, ours has sponsors. Their signs are pictures we put there ourselves, and paid
+            ones say Sponsor. We count how many times a sign was on screen and tapped each day, and nothing about who was looking.
+            Tapping one opens the sponsor&apos;s own website, which has its own policy.
           </p>
 
           <h2 className="stripe">Signing in</h2>
@@ -104,7 +138,7 @@ export default function PrivacyPage() {
 
           <h2 className="stripe">Who else touches your data</h2>
           <ul>
-            <li><b>Supabase</b> hosts our database (United States region). Your submissions, account and bowlers are stored there.</li>
+            <li><b>Supabase</b> hosts our database (United States region). Your submissions, account, bowlers and scores are stored there. It also carries the live connection between phones in Dux Lanes.</li>
             <li><b>Resend</b> sends our email, so it processes your address and the contents of those messages.</li>
             <li><b>Vercel</b> hosts this website and keeps standard server logs, including IP addresses, for security and operations.</li>
             <li>
@@ -132,7 +166,7 @@ export default function PrivacyPage() {
           <h2 className="stripe">Your choices</h2>
           <p>
             If you have an account, the My bowler page has a button that deletes it at once, with every bowler on it,
-            your vote and your place on the board.
+            your games and awards, your vote and your place on the board.
           </p>
           <p>
             Email <a href="mailto:andrew@duxbowling.com">andrew@duxbowling.com</a> and we will send you a copy of

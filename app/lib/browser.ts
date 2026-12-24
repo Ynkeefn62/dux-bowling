@@ -42,6 +42,7 @@ export function remember(face?: string | null) {
 }
 export function forgetMe() {
   for (const k of ['dux-in', 'dux-seen', 'dux-face', 'dux-face-of', 'dux-bowler-draft']) local.set(k, null);
+  if (local.get('dux-play-kept')) for (const k of ['dux-play', 'dux-play-stats', 'dux-play-game', 'dux-play-last', 'dux-play-kept']) local.set(k, null); // the account has the game's record
   for (const k of ['dux-keep', 'dux-join', 'dux-signin', 'dux-hello']) here.set(k, null);
   window.dispatchEvent(new Event('dux-face'));
 }

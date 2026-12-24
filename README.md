@@ -13,6 +13,9 @@ Dux Stripe fonts and the same navy / cream / orange palette.
 | `/alleys`  | The operator questionnaire. Emails Andrew and stores to Supabase. |
 | `/bowlers` | Bowler interest signup plus the public board of who has signed up. |
 | `/build`   | The bowler creator, full screen. Build first; the account comes when they press Save. `?edit=<id>` opens a saved bowler. |
+| `/play`    | Dux Lanes, the bowling game: seven forms, five mini games, twelve lanes, friends by link. `?lane=<code>` joins a lane. |
+| `/tv`      | The same alley for a big screen. Shows a code; phones that scan it become the balls. |
+| `/advertise` | What a sponsor gets, and an email button. |
 | `/account` | My bowler: the bowler live on the lane, every bowler on the account, board switch, home alley, sign out, delete account. Signed out, it is the sign-in page. |
 
 ## Theming
@@ -43,6 +46,8 @@ for local dev). Copy `.env.example` as your starting point.
 | `RESEND_API_KEY` | recommended | Free account at resend.com. Without it, submissions still save to Supabase but no email is sent. |
 | `NOTIFY_EMAIL` | no | Defaults to `andrew@duxbowling.com`. |
 | `MAIL_FROM` | no | Use `onboarding@resend.dev` until duxbowling.com is verified in Resend. |
+| `PLAY_LIVE` | no | Set to `off` to switch off playing across devices. |
+| `SUPABASE_PUBLISHABLE_KEY` | no | The browser-safe key phones use to find each other. Defaults to the project's current one. Set this if you ever rotate it. |
 | `CODE_EMAILS_PER_DAY` | no | Most sign-in codes to email in a day. Defaults to 70, which leaves room for alley and investor messages inside Resend's free 100 a day. Raise it when the Resend plan grows. |
 
 The site degrades gracefully: with no Supabase key the bowler board renders
@@ -120,15 +125,48 @@ contacting any other site.
 - The privacy policy describes exactly what it does. If you change one, change the other.
 - `build_site.py` needs `--photo` to include it.
 
+## Dux Lanes, the game
+
+Everything is plain JavaScript in `public/play/`: no build step, nothing loaded from other sites. `main.js` starts with a map of
+the files. The avatars come from the avatar kit in `public/avatar/`.
+
+- **Rules** are in `rules.js`, tested by `node scripts/play/rules.test.mjs`. A game is its settings plus a list of balls, and
+  replaying the list always gives the same score. That is how phones, TVs and the server agree.
+- **Physics** (`sim.js`) runs real pin shapes and weights through Rapier. The same throw gives the same result on every device, so
+  only the throw is sent, never the picture.
+- **Controls** are in `controls.js`, with the math in `throws.js` (`node scripts/play/throws.test.mjs`). Swinging uses the phone's rotation
+  sensor and the moment the thumb lifts. Please keep it that way: don't read the acceleration sensors, and don't make the on-screen
+  bowler copy the phone's movement.
+- **Other devices** meet on Supabase Realtime channels: `dux-lane-<code>` for one lane and `dux-house-<n>` for a room of twelve.
+  Nothing sent there is stored. Strangers only ever get a nickname from the list in `house.js`. While a game is on, names stay in
+  bowling order; they are only ranked at the end.
+- **Awards, balls and levels** are in `rewards.js` (`node scripts/play/rewards.test.mjs`). The browser and the server run the same file. The server
+  replays each finished game before it counts toward an account.
+- Without `supabase-play.sql` the game still works; scores just stay on each device.
+
+### Putting up a sponsor's sign
+
+1. Add their logo to `public/ads/` (PNG, SVG or JPG, up to about 200 KB). Skip this for a plain text sign.
+2. In Supabase, open the `dux_play_ads` table and insert a row: `id` (short, like `acme`), `name`, `line`, `url`, `image` (like
+   `/ads/acme.png`), `spots`, and `starts_on` / `ends_on`. Set `active` to true when it should go up.
+3. It shows within a minute or two. `dux_play_ad_days` has views and taps for each day.
+
+### Giving someone a digital item
+
+Insert a row in `dux_play_items` with their `user_id`, the `item` id from `rewards.js` and a `source` of `merch` or `gift`.
+
 ## Database
 
 Both tables already exist in the `duxbowling` Supabase project. `supabase-migration.sql`
-is kept for reference. `supabase-accounts.sql` adds accounts and saved bowlers, and is safe to run again.
+is kept for reference. `supabase-accounts.sql` adds accounts and saved bowlers, and `supabase-play.sql` adds the game's
+scores and sponsors. Both are safe to run again.
 
 - `alley_interest` — one row per questionnaire submission.
 - `bowler_signups` — one row per bowler; `email` is unique so a double submit is a no-op.
 - `dux_bowler_profiles`, `profiles` — one row each per account: name, home alley, age group, board choice.
 - `dux_avatars` — saved bowlers, as recipes.
+- `dux_play_stats`, `dux_play_games`, `dux_play_items` — each bowler's record, finished games, and items given by name.
+- `dux_play_ads`, `dux_play_ad_days` — sponsor signs, and their daily totals.
 - `dux_email_codes`, `dux_sessions`, `dux_rate_hits` — sign-in codes, sessions and limits. Server only.
 
 RLS is on with **no anon policies at all**, so the tables are unreadable from the
@@ -142,6 +180,7 @@ npm install
 npm run dev        # http://localhost:3000
 npm run build      # production build
 npm run typecheck  # tsc --noEmit
+npm test           # the game's rules, throws and awards
 ```
 
 ## Deploying

@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description: 'The terms for using the Dux Bowling website.',
 };
 
-const UPDATED = 'December 22, 2026';
+const UPDATED = 'December 24, 2026';
 
 export default function TermsPage() {
   return (
@@ -64,6 +64,15 @@ export default function TermsPage() {
             personal. The builder and the artwork behind it stay ours. You let us store your bowler and show it where
             you choose to have it shown, such as the public board, and on Dux lanes you play on once there are some. It
             is a free extra on a site that is still being built, so its looks and features may change.
+          </p>
+
+          <h2 className="stripe">Dux Lanes</h2>
+          <p>
+            The game is free and for all ages. If you bowl by swinging your phone, make sure you have room, keep a firm
+            grip, and never let go of the phone: what happens to phones, TVs and people nearby is up to you. Names you type
+            are seen by everyone on your lane, so keep them friendly. Points, awards, balls and other unlocked items are for fun. They have no
+            cash value, can&apos;t be traded, and may change as the game does. Sponsors&apos; signs are advertising, and a sign on our wall is
+            not our recommendation.
           </p>
 
           <h2 className="stripe">The public board</h2>

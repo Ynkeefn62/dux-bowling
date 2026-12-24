@@ -38,6 +38,9 @@ export default function GamesPage() {
           <div style={{ marginTop: 26 }}>
             <Lineup />
           </div>
+          <div className="btnrow" style={{ marginTop: 22 }}>
+            <Link className="btn primary play" href="/play">Try them all online</Link>
+          </div>
         </div>
       </section>
 

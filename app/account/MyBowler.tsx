@@ -132,7 +132,8 @@ export default function MyBowler({ start }: { start: Me }) {
             {bowler ? (
               <>
                 <div className="btnrow">
-                  <Link className="btn primary" href={`/build?edit=${bowler.id}`}>Edit bowler</Link>
+                  <Link className="btn primary" href="/play">Go bowling</Link>
+                  <Link className="btn" href={`/build?edit=${bowler.id}`}>Edit bowler</Link>
                   <button className="btn" onClick={() => savePicture(bowler)} disabled={busy === 'picture'}>{busy === 'picture' ? 'Drawing…' : 'Save picture'}</button>
                 </div>
                 {(!bowler.main || bowler.label) && (
