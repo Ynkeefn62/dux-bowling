@@ -5,7 +5,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/play/rules.test.mjs && node scripts/play/throws.test.mjs && node scripts/play/rewards.test.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

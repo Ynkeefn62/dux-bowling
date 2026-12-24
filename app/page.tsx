@@ -59,6 +59,10 @@ export default function Home() {
               We set out to build duckpin its first new freestanding pinsetter since 1973. Now we are building one
               pinsetter that lets alleys and bowlers choose the game on the lane.
             </p>
+            <div className="btnrow" style={{ marginTop: 18 }}>
+              <Link className="btn primary play" href="/play">Bowl now, free</Link>
+              <Link className="btn" href="/build">Build your bowler</Link>
+            </div>
           </div>
           <div className="hero-duck">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -66,6 +70,20 @@ export default function Home() {
           </div>
         </div>
       </div>
+
+      <section className="tight" id="bowl">
+        <div className="wrap">
+          <Link className="bowlnow" href="/play">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/play/art/lanes.jpg" width={1600} height={900} alt="" />
+            <div className="pitch">
+              <h2 className="stripe">Bowl all seven, right now</h2>
+              <p>Pick a game, flick the ball or swing your phone, and put your lane on the TV. Free, with friends or on your own.</p>
+              <span className="btn">Bowl now</span>
+            </div>
+          </Link>
+        </div>
+      </section>
 
       <section className="tight">
         <div className="wrap">

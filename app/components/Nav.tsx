@@ -23,7 +23,7 @@ export default function Nav() {
     window.addEventListener('dux-face', read);
     return () => window.removeEventListener('dux-face', read);
   }, []);
-  if (path === '/build') return null; // the creator has the whole screen
+  if (path === '/build' || path === '/play' || path === '/tv') return null; // the creator and the game have the whole screen
   return (
     <nav className="nav">
       <div className="wrap nav-in">
@@ -33,6 +33,7 @@ export default function Nav() {
           <span>DUX BOWLING</span>
         </Link>
         <span className="spacer" />
+        <Link href="/play" className="link play">Bowl now</Link>
         {LINKS.map((l) => (
           <Link key={l.href} href={l.href} className="link" data-on={path === l.href ? '1' : '0'} aria-label={l.label}>
             <span className="full">{l.label}</span>

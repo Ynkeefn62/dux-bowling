@@ -452,8 +452,8 @@ footer.site a:hover { color:var(--orange); }
 /* the creator has the whole screen */
 .build { position:fixed; inset:0; z-index:60; background:var(--bg); }
 .build-frame, .build iframe { display:block; width:100%; height:100%; border:0; }
-main.build ~ footer.site { display:none; }
-html:has(main.build) { overflow:hidden; }
+main.build ~ footer.site, main.lanes ~ footer.site { display:none; }
+html:has(main.build), html:has(main.lanes) { overflow:hidden; }
 
 /* the account steps slide over it: a page of their own on phones, a card on bigger screens */
 .sheet-back { position:absolute; inset:0; background:rgba(10,13,26,.62); display:grid; place-items:center; overflow:auto; }
@@ -503,3 +503,20 @@ html:has(main.build) { overflow:hidden; }
 /* easy to read everywhere: a deeper accent for small text, and dark lettering on orange in dark mode */
 .mine-side .chip.on, .aside a, .aside button, .switchline a { color:var(--hot); }
 @media (prefers-color-scheme: dark) { .build .btn.primary, .mine .btn.primary { color:#151a2e; } }
+
+/* the game: public/play draws the rest */
+.lanes-box { position:fixed; inset:0; z-index:60; background:#070b18; color:#a9b1d2; display:grid; place-content:center; text-align:center; padding:20px; }
+.lanes-box.dux { display:block; padding:0; text-align:left; }
+.lanes-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.nav a.link.play { color:var(--orange); }
+@media (max-width:680px){ .nav a.link.play { display:none; } }
+.bowlnow { position:relative; display:block; border-radius:var(--radius); overflow:hidden; border:1px solid var(--line); background:#0d1328; color:#f2ede4; }
+.bowlnow img { width:100%; height:auto; aspect-ratio:16/9; object-fit:cover; }
+.bowlnow .pitch { padding:18px 20px 22px; }
+.bowlnow h2 { font-size:clamp(25px,4.6vw,37px); }
+.bowlnow p { color:#c3c9e2; margin:6px 0 16px; max-width:52ch; }
+.bowlnow .btn { background:#e8834a; border-color:#e8834a; color:#1d0f06; }
+.bowlnow:hover .btn { background:#ff9a5c; border-color:#ff9a5c; }
+@media (min-width:861px){ .bowlnow .pitch { position:absolute; left:0; bottom:0; right:0; padding:90px 30px 28px; background:linear-gradient(transparent,rgba(7,11,24,.92) 62%); } .bowlnow p { margin-bottom:14px; } }
+@media (prefers-color-scheme: dark) { .sell .btn.primary, .btn.primary.play { color:#1d0f06; } }
+.shot { width:100%; height:auto; border-radius:var(--radius); border:1px solid var(--line); margin-top:26px; }
