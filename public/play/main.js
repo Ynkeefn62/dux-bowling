@@ -85,7 +85,7 @@ export class App {
   /* ------------------------------------------------------------------ the front desk: what to play, and with whom */
   home() {
     this.run = null; this.jobs = this.jobs.filter((j) => j.stay); this.fast = false; this.controls?.stop(); this.phase = 'home'; this.state = null; this.game = null; this.over?.shut?.(); this.over = null; sound.hush(); if (!this.big) this.awake(false);
-    if (this.table.captain && this.table.game) { this.table.end(); } if (this.big) return this.lobby(); this.el.hud.hidden = true; this.el.home.hidden = false; this.bowler.hide(); this.alley.setGuide(null); this.front(); const L = this.alley.lane; L.setForm(this.table.setup.form); L.rack(L.f.all); this.alley.look('house', { k: 1.6 }); this.alley.setScreen(this.alley.mine, { idle: true }); this.fit(); this.presence();
+    if (this.table.captain && this.table.game) { this.table.end(); } if (this.big) return this.lobby(); this.el.hud.hidden = true; this.el.home.hidden = false; this.bowler.hide(); this.alley.setGuide(null); this.front(); const L = this.alley.lane; L.setForm(this.table.setup.form); L.rack(L.f.all); this.alley.look('house', { k: 1.6 }); this.alley.setScreen(this.alley.mine, { idle: true }); this.layout(); this.presence();
   }
   front() {
     const t = this.table, s = t.setup, cap = t.captain, P = this.prefs, el = this.el.home, was = el.querySelector('.forms')?.scrollLeft, L = levelOf(this.stats.points), set = (patch) => { Object.assign(P, patch); this.savePrefs(); t.change(patch); }, saved = !t.code && cleanGame(keep.get('dux-play-game'));

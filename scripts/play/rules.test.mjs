@@ -1,6 +1,6 @@
 // node scripts/play/rules.test.mjs : checks scoring for every form and every Dux game
 import { ball, board, ballNow, frameTotals, golfName, hole, huntRound, maxLeft, newGame, par, pick, replay, scoreOf, soFar, stop, PERFECT } from '../../public/play/rules.js';
-import { FORMS, FORM_KEYS, count, isSplit, list, maskOf } from '../../public/play/forms.js';
+import { FORMS, FORM_KEYS, count, isSplit, leafName, list, maskOf } from '../../public/play/forms.js';
 let bad = 0, n = 0; const ok = (name, got, want = true) => { n++; const a = JSON.stringify(got), b = JSON.stringify(want); if (a !== b) { bad++; console.log('FAIL', name, 'got', a, 'want', b); } };
 const P = (k) => Array.from({ length: k }, (_, i) => ({ id: 'p' + i, name: 'P' + i })), game = (form, mode = 'standard', k = 1, x = {}) => newGame({ form, mode, seed: 5, players: P(k), ...x });
 /** knock down this many pins (from the low end) with the next ball */
@@ -55,4 +55,6 @@ ok('18 holes', run(game('tenpin', 'golf', 1, { holes: 18 }), Array(18).fill(10))
 { const t = {}; for (const f of FORM_KEYS) { t[f] = [0, 0, 0]; for (let i = 0; i < 300; i++) t[f][par(f, hole(f, 11, i)) - 2]++; } console.log('golf pars (2/3/4) by form:', JSON.stringify(t)); }
 /* a saved game replays to the same place, in every form and mode */
 { let r = 1; const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647; for (const form of FORM_KEYS) for (const mode of ['standard', 'practice', 'hunt', 'spare', 'derby', 'golf']) { const cfg = { form, mode, seed: 31, players: P(mode === 'practice' ? 1 : 3), frames: 10, holes: 9 }; let s = newGame(cfg); const log = []; let guard = 0; while (s.phase !== 'over' && guard++ < 700) { if (s.phase === 'pick') { const m = 1 + Math.floor(rnd() * FORMS[form].all); log.push({ pick: m }); s = pick(s, m); continue; } if (mode === 'practice' && guard > 30) break; const st = rnd() < 0.3 ? 0 : s.set & Math.floor(rnd() * 1024); log.push({ st }); s = ball(s, { standing: st, wood: [] }).state; board(s); ballNow(s); } const b = replay(cfg, log).state; const strip = (x) => JSON.stringify({ ...x, wood: 0, last: 0 }); if (strip(b) !== strip(s)) ok(`replay ${form} ${mode}`, false); if (mode !== 'practice' && s.phase !== 'over') ok(`${form} ${mode} finishes`, guard, '<700'); n++; } }
+/* what bowlers call the pins that are left, and their mirror images */
+{ const T = (...p) => maskOf(p.map((x) => x - 1)); for (const [want, ...sets] of [['Greek church', [4, 6, 7, 8, 10], [4, 6, 7, 9, 10]], ['Big five', [2, 4, 6, 7, 10], [3, 4, 6, 7, 10]], ['Dime store', [5, 7], [5, 10]], ['Washout', [1, 2, 10], [1, 3, 7]]]) for (const p of sets) ok(want, leafName('duckpin', T(...p)), want); ok('no name', leafName('duckpin', T(1)), null); }
 console.log(bad ? `${bad} of ${n} FAILED` : `all ${n} rules checks pass`); process.exit(bad ? 1 : 0);

@@ -58,10 +58,11 @@ export const worth = (form, mask) => { const v = FORMS[form].values; return v ? 
 export const pinName = (form, i) => (form === 'fivepin' ? ['L2', 'L3', '5', 'R3', 'R2'][i] : FORMS[form].king === i ? 'K' : String(i + 1));
 
 /* ------------------------------------------------------------------ leaves */
-const T = (...p) => maskOf(p.map((n) => n - 1)), TRI_LEAVES = [
-  ['The 7-10 split', T(7, 10)], ['Big four', T(4, 6, 7, 10)], ['Big five', T(4, 6, 7, 9, 10)], ['Greek church', T(4, 6, 7, 8, 10)], ['Bucket', T(2, 4, 5, 8)], ['Washout', T(1, 2, 4, 10)], ['Baby split', T(3, 10)], ['Baby split', T(2, 7)],
-  ['The Lily', T(5, 7, 10)], ['Sleeper', T(2, 8)], ['Bed posts', T(7, 10)], ['Picket fence', T(1, 2, 4, 7)], ['Picket fence', T(1, 3, 6, 10)], ['Cincinnati', T(8, 10)], ['Woolworth', T(5, 7)], ['Christmas tree', T(3, 7, 10)],
-];
+const T = (...pins) => maskOf(pins.map((n) => n - 1)), TRI_LEAVES = [
+  ['The 7-10 split', [7, 10]], ['Big four', [4, 6, 7, 10]], ['Big five', [2, 4, 6, 7, 10], [3, 4, 6, 7, 10]], ['Greek church', [4, 6, 7, 8, 10], [4, 6, 7, 9, 10]], ['Spread eagle', [2, 3, 4, 6, 7, 10]], ['The Lily', [5, 7, 10]],
+  ['Christmas tree', [2, 7, 10], [3, 7, 10]], ['Cincinnati', [7, 9], [8, 10]], ['Dime store', [5, 7], [5, 10]], ['Baby split', [2, 7], [3, 10]], ['Sleeper', [2, 8], [3, 9]], ['Bucket', [2, 4, 5, 8], [3, 5, 6, 9]],
+  ['Picket fence', [1, 2, 4, 7], [1, 3, 6, 10]], ['Washout', [1, 2, 10], [1, 2, 4, 10], [1, 3, 7], [1, 3, 6, 7]],
+].flatMap(([name, ...sets]) => sets.map((pins) => [name, T(...pins)]));
 export const leafName = (form, mask) => (FORMS[form].spots === TRIANGLE ? TRI_LEAVES.find((l) => l[1] === mask)?.[0] : FORMS[form].king !== undefined && mask === 1 << 4 ? 'Just the king' : null) || null;
 /** A split: the head pin is down and two standing pins have a gap between them with nothing in it. */
 export function isSplit(form, mask) {
