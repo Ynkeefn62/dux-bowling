@@ -57,16 +57,16 @@ class House {
 
   /* ---- real people. The channel says who has which lane; each lane's captain sends its balls. */
   join(no, role, { onCheer, onFull } = {}) {
-    this.leave(); this.no = no; this.onCheer = onCheer; this.role = role; this.ch = new Channel('dux-house-' + no, { lane: -1, at: Date.now() }, { who: (w) => { this.seen = w; this.real(w); this.claim(onFull); this.onWho?.(); }, say: (m, f) => this.hear(m, f) });
+    this.leave(); this.no = no; this.onCheer = onCheer; this.role = role; this.since = Date.now(); this.ch = new Channel('dux-house-' + no, null, { who: (w) => { this.seen = w; this.real(w); this.claim(onFull); this.onWho?.(); }, say: (m, f) => this.hear(m, f), state: (s) => { if (s === 'on') setTimeout(() => this.claim(onFull), 1500); } });
   }
   /** The lane this device has claimed, or -1. */
-  get lane() { return this.ch ? int(this.ch.meta.lane, -1, LANES - 1, -1) : -1; }
+  get lane() { return int(this.ch?.meta?.lane ?? -1, -1, LANES - 1, -1); }
   leave() { this.ch?.close(); this.ch = null; this.seen = {}; }
   taken(w = this.seen || {}) { const t = new Map(); for (const [dev, m] of Object.entries(w)) { const n = int(m.lane, -1, LANES - 1, -1); if (n < 0) continue; const o = t.get(n); if (!o || (+m.at || 0) < (+w[o].at || 0) || ((+m.at || 0) === (+w[o].at || 0) && dev < o)) t.set(n, dev); } return t; }
   /** Take a lane near the middle that nobody has; give it up if a stranger had it first. Whoever takes over a table keeps its lane. */
-  claim(onFull) { if (this.role !== 'captain' || !this.ch) return; const t = this.taken(), me = this.seen?.[DEV]; if (!me) return; const mine = this.lane, open = (i) => !t.has(i) || t.get(i) === DEV || !!this.met?.(t.get(i)); if (mine >= 0 && open(mine)) return; const free = [5, 6, 4, 7, 3, 8, 2, 9, 1, 10, 0, 11].filter(open); if (!free.length) return onFull?.(); const lane = mine < 0 && free.includes(this.alley.mine) ? this.alley.mine : free[(Math.random() * Math.min(3, free.length)) | 0]; this.ch.be({ lane }); this.onLane?.(lane); }
-  /** Tell the room what you are bowling. */
-  announce(o) { this.ch?.be(o); }
+  claim(onFull) { if (this.role !== 'captain' || !this.ch) return; const t = this.taken(), mine = this.lane, open = (i) => !t.has(i) || t.get(i) === DEV || !!this.met?.(t.get(i)); if (mine >= 0 && open(mine)) return; const free = [5, 6, 4, 7, 3, 8, 2, 9, 1, 10, 0, 11].filter(open); if (!free.length) return onFull?.(); const lane = mine < 0 && free.includes(this.alley.mine) ? this.alley.mine : free[(Math.random() * Math.min(3, free.length)) | 0]; this.ch.be({ lane, at: this.since }); this.onLane?.(lane); }
+  /** Tell the room what you are bowling. TVs and friends just watch, so they say nothing. */
+  announce(o) { if (this.role === 'captain') this.ch?.be(o); }
   tell(m) { this.ch?.say(m); }
   real(w) {
     const t = this.taken(w); for (let i = 0; i < LANES; i++) {

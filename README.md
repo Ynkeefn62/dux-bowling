@@ -139,6 +139,8 @@ the files. The avatars come from the avatar kit in `public/avatar/`.
   bowler copy the phone's movement.
 - **Other devices** meet on Supabase Realtime channels: `dux-lane-<code>` for one lane and `dux-house-<n>` for a room of twelve.
   A phone or TV that reloads, sleeps or loses its connection comes back to its lane by itself and asks what it missed (`table.js`).
+  Supabase's own list of who is connected runs two or three seconds behind its messages, so devices also introduce themselves. Test
+  anything you change there with that delay in mind.
   Nothing sent there is stored. Strangers only ever get a nickname from the list in `house.js`. While a game is on, names stay in
   bowling order; they are only ranked at the end.
 - **Awards, balls and levels** are in `rewards.js` (`node scripts/play/rewards.test.mjs`). The browser and the server run the same file. The server
