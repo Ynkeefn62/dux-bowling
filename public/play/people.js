@@ -74,6 +74,8 @@ export class Sticker {
   constructor(alley, bowler) { this.alley = alley; this.bowler = bowler; this.set = studio(new THREE.Scene()); this.cam = new THREE.PerspectiveCamera(16, 1, 10, 1200); [this.pic, this.edge, this.flat] = [0, 1, 2].map(() => document.createElement('canvas')); this.key = ''; }
   /** A new cartoon: draw whoever is up now. hold: keep showing the last picture, while the next bowler takes their place. */
   begin() { this.key = ''; this.hold = false; }
+  /** Draw it once, tiny and unseen, so the first real one doesn't stutter. Do it before the alley draws, like the real thing. */
+  warm() { if (!this.bowler.a) return; this.begin(); this.draw((this.dot ||= Object.assign(document.createElement('canvas'), { width: 16, height: 16 }).getContext('2d')), 0.01, 'strike', 0, 700, 1400, 1000); this.begin(); }
   /** Get a move's faces painted ahead of time. */
   ready(clip) { this.bowler.a?.userData.prepare(clip); }
   /** Draw it on canvas c with its feet at x, y, `h` units tall, t seconds into a move. k is pixels a unit. */
