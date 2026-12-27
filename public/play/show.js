@@ -81,7 +81,7 @@ export class Show {
   pace(ms) { this.slow = (this.slow || 16) * 0.92 + Math.min(120, ms) * 0.08; }
   settle() { const was = this.sharp; if (this.slow > 25) this.sharp = Math.max(0.5, this.sharp * 0.8); else if (this.slow < 17.6) this.sharp = Math.min(1, this.sharp * 1.12); this.slow = 0; if (was !== this.sharp && this.asked) this.size(...this.asked); }
   /** Paint the letters and pins this one needs ahead of time, a little each tick, so it starts without a hitch. */
-  ready(D, o = {}) { if (!this.w) return; const S = stage((this.scratch ||= Object.assign(document.createElement('canvas'), { width: 2, height: 2 }).getContext('2d')), this.w, this.h, { inset: this.inset, ...o }); this.todo = gather(() => { const s = SCENES[D.scene]; for (const t of [0.01, s.hero * 0.5, s.hero]) paint(S, { ...D, me: (clip) => D.warm?.(clip) }, t); }); }
+  ready(D, o = {}) { if (!this.w) return; const S = stage((this.scratch ||= Object.assign(document.createElement('canvas'), { width: 2, height: 2 }).getContext('2d')), this.w, this.h, { inset: this.inset, ...o }); const clips = new Set(); this.todo = gather(() => { const s = SCENES[D.scene]; for (const t of [0.01, s.hero * 0.5, s.hero]) paint(S, { ...D, me: (clip) => clips.add(clip) }, t); }); for (const k of clips) this.todo.push(...(D.warm?.(k) || [])); }
   /**
    * Play D. Resolves when it is gone and the lane is back in view.
    * rect(): where the monitor is on screen right now, [x, y, w, h] in page pixels, or null to simply appear. mini(draw): paint the monitor itself.

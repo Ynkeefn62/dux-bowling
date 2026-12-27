@@ -32,8 +32,8 @@ export function partsOf(key) {
 }
 /**
  * Build one bowler: a THREE.Group with feet at y = 0, facing +Z.
- * opts: { pose, mannequin, highlight, headOnly, quality (0.5–1) }
- * userData: { recipe, anchors, dims, setPose(id), update(recipe, keys, { quality }), setTime(clip, seconds), prepare(clip), dispose() }
+ * opts: { pose, mannequin, highlight, headOnly, quality (0.5–1), oneFace (never changes expression, for people seen from behind) }
+ * userData: { recipe, anchors, dims, setPose(id), update(recipe, keys, { quality }), setTime(clip, seconds), prepare(clip), faces(clip), dispose() }
  */
 export function buildAvatar(recipeIn, o = {}) {
   let r = normalizeRecipe(recipeIn), q = o.quality || 1, body = null, fixed = null, faces = {}, rig = null, ball = null, P = null, chestZ = 0.3, posed = POSES[o.pose || r.pose] ? (o.pose || r.pose) : 'stand';
@@ -47,7 +47,7 @@ export function buildAvatar(recipeIn, o = {}) {
     if (!faces[key]) { const junk = [], g = buildHead(r, { ...headOpts('face', expr), track: (x) => { junk.push(x); return x; } }); g.userData.junk = junk; g.visible = false; mount.add(g); faces[key] = g; const old = Object.keys(faces).filter((k) => k !== key && !faces[k].visible); if (old.length > 4) dropFace(old[0]); } // a few faces at most, to spare phone memory
     return faces[key];
   };
-  const show = (key, expr) => { const f = face(key, expr); for (const k in faces) faces[k].visible = faces[k] === f; };
+  const show = (key, expr) => { if (o.oneFace) { key = 'rest'; expr = undefined; } const f = face(key, expr); for (const k in faces) faces[k].visible = faces[k] === f; };
   const makeFixed = () => { if (fixed) mount.remove(fixed); clear('fixed'); fixed = buildHead(r, headOpts('fixed', undefined)); mount.add(fixed); };
   const dropFaces = () => { for (const k in faces) dropFace(k); };
 
@@ -76,7 +76,9 @@ export function buildAvatar(recipeIn, o = {}) {
     /** Rebuild only what changed. keys: recipe paths such as 'nose.width'. quality below 1 gives a lighter mesh while a slider is moving. */
     update(next, keys, { quality = 1 } = {}) { r = normalizeRecipe(next); root.userData.recipe = r; q = quality; const need = new Set((keys || ['skin.tone']).flatMap(partsOf)); if (need.has('body') && !o.headOnly) makeBody(); if (need.has('fixed')) makeFixed(); if (need.has('face')) dropFaces(); setPose(keys?.includes('pose') ? r.pose : posed); },
     /** Build every face a clip needs up front, so playback never stutters. */
-    prepare(clip) { for (const [k, e] of clipExpressions(CLIPS[clip])) face(k, e); },
+    prepare(clip) { if (!o.oneFace) for (const [k, e] of clipExpressions(CLIPS[clip])) face(k, e); },
+    /** The same work as a list of small jobs, for a game that does one a frame. */
+    faces(clip) { return [...clipExpressions(CLIPS[clip])].map(([k, e]) => () => face(k, e)); },
     /** Jump to time t (seconds) of a celebration clip. */
     setTime(clip, t) { const c = CLIPS[clip]; if (c && !o.headOnly) { sampleClip(rig, c, t); root.updateMatrixWorld(true); } },
     get rig() { return rig; },
