@@ -10,9 +10,11 @@ import { MODES, ball, board, newGame, pick } from './rules.js';
 import { Cutouts, Extra } from './people.js';
 import { HOUSE, botThrow, guess } from './bots.js';
 import { LANES } from './alley.js';
+import { landing } from './sim.js';
 import { sane } from './throws.js';
 import { cleanBall } from './table.js';
 import { STARTERS, normalizeRecipe, starterRecipe } from '../avatar/registry.js';
+import { poster } from './show.js';
 import { sound } from './sound.js';
 
 export const NICKS = ['Comet', 'Hooks', 'Sparky', 'Maple', 'Rocket', 'Dash', 'Ziggy', 'Pockets', 'Turbo', 'Biscuit', 'Lucky', 'Domino', 'Cosmo', 'Pepper', 'Swoosher', 'Flash', 'Tumble', 'Clutch', 'Breezy', 'Kingpin', 'Marble', 'Bumper', 'Ringer', 'Thunder', 'Waffles', 'Slider', 'Nova', 'Pinball', 'Bolt', 'Cricket', 'Rumble', 'Scout', 'Twister', 'Skipper', 'Jukebox', 'Tango', 'Echo', 'Buttons', 'Racer', 'Mighty', 'Pickle', 'Orbit', 'Whiz', 'Dynamo', 'Gravy', 'Banjo', 'Splits', 'Zippy', 'Captain', 'Moxie', 'Bingo', 'Tater', 'Laser', 'Boomer', 'Champ', 'Doodle', 'Hopper', 'Jolt', 'Peaches', 'Radar', 'Smokey', 'Tiger', 'Vroom', 'Yodel'];
@@ -41,17 +43,19 @@ class House {
   guessBall(l) { const b = botThrow(l.form, l.st.set, l.skill), standing = guess(l.form, l.st.set, b); return { b, standing, ...ball(l.st, { standing, gutter: standing === l.st.set && Math.random() < 0.6, wood: [] }) }; }
   dress(i) { const l = this.lanes[i], k = l.bot ? l.st.turn : l.up; if (!l.looks[k]) return; if (l.worn !== k) { l.worn = k; l.ex.wear(l.looks[k], l.form, l.balls[k]); } this.alley.setBall(i, l.balls[k]); }
   screen(i) { const l = this.lanes[i]; this.alley.setScreen(i, l.bot ? { title: heading(l.form, l.mode) + ' · house', rows: screenRows(l.st, l.names) } : { title: heading(l.form, l.mode), rows: l.rows }); }
+  /** Their screen gets a cartoon too: one picture of it, for a couple of seconds. */
+  flash(i, what, set) { const l = this.lanes[i], k = l.worn ?? 0; this.alley.paintScreen(i, (c, w, h) => { poster(c, w, h, { form: l.form, what, set, ball: l.balls[k] || {} }); c.setTransform(1, 0, 0, 1, 0, 0); }); l.flash = 2.6; }
   /** One ball on another lane: walk up, roll, pins, sweep. */
   bowl(i, b, set, standing, then) {
     const l = this.lanes[i], lane = this.alley.lanes[i], far = Math.abs(i - this.alley.mine), pan = (i - this.alley.mine) * 22; l.busy = true; lane.rack(set, []);
-    l.ex.bowl(b.x * 0.6, () => { if (this.lanes[i] !== l) return; const roll = far < 4 ? sound.roll(3, 0.5, FORMS[l.form].ball.lb > 8, 1) : null; lane.quick({ ball: b, set, standing }, { hit: (p) => { roll?.stop(); if (far < 5) for (let k = 0; k < 3; k++) setTimeout(() => sound.pin(l.form, p * 0.7, pan, 1), k * 60); }, done: () => { roll?.stop(); if (this.lanes[i] !== l) return; const all = set === FORMS[l.form].all; l.ex.cheer(!standing ? (all ? 'strike' : 'spare') : standing === set ? 'gutter' : 'idle'); const n = then() || {}; this.screen(i); lane.reset({ set: n.set ?? FORMS[l.form].all, keep: (n.set ?? 0) & standing }).then(() => { if (this.lanes[i] !== l) return; l.busy = false; this.dress(i); }); } }); });
+    l.ex.bowl(b.x * 0.6, () => { if (this.lanes[i] !== l) return; const roll = far < 4 ? sound.roll(3, 0.5, FORMS[l.form].ball.lb > 8, 1) : null; lane.quick({ ball: b, set, standing }, { hit: (p) => { roll?.stop(); if (far < 5) for (let k = 0; k < 3; k++) setTimeout(() => sound.pin(l.form, p * 0.7, pan, 1), k * 60); }, done: () => { roll?.stop(); if (this.lanes[i] !== l) return; const all = set === FORMS[l.form].all; l.ex.cheer(!standing ? (all ? 'strike' : 'spare') : standing === set ? 'gutter' : 'idle'); const n = then() || {}; this.screen(i); if (far < 5 && !this.cut.wait && (!standing || (standing === set && Math.abs(b.at ?? 99) > 21))) this.flash(i, !standing ? (all ? 'strike' : 'spare') : 'gutter', set); lane.reset({ set: n.set ?? FORMS[l.form].all, keep: (n.set ?? 0) & standing }).then(() => { if (this.lanes[i] !== l) return; l.busy = false; this.dress(i); }); } }); });
   }
   step(dt) {
     this.cut.step(dt);
     for (let i = 0; i < LANES; i++) {
-      const l = this.lanes[i]; if (!l) continue; l.ex.step(dt); if (l.busy) continue; l.wait -= dt; if (l.wait > 0) continue;
-      if (l.bot) { if (l.leaving) { this.drop(i); continue; } if (l.st.phase !== 'bowl') { l.wait = 9; if (l.over) { this.drop(i); this.seatBots(i); } l.over = true; continue; } if (l.ex.mode !== 'idle') { l.wait = 0.5; continue; } const r = this.guessBall(l); this.bowl(i, r.b, l.st.set, r.standing, () => { l.st = r.state; l.wait = rnd(2.5, 9); return { set: r.state.set }; }); }
-      else if (l.todo.length) { const m = l.todo.shift(); l.up = m.k; this.dress(i); this.bowl(i, m.ball, m.set, m.st, () => { l.rows = m.rows; l.up = m.next; return { set: m.then }; }); }
+      const l = this.lanes[i]; if (!l) continue; l.ex.step(dt); if (l.flash > 0 && (l.flash -= dt) <= 0) this.screen(i); if (l.busy) continue; l.wait -= dt; if (l.wait > 0) continue;
+      if (l.bot) { if (l.leaving) { this.drop(i); continue; } if (l.st.phase !== 'bowl') { l.wait = 9; if (l.over) { this.drop(i); this.seatBots(i); } l.over = true; continue; } if (l.ex.mode !== 'idle') { l.wait = 0.5; continue; } const r = this.guessBall(l); this.bowl(i, { ...r.b, at: landing(l.form, r.b) }, l.st.set, r.standing, () => { l.st = r.state; l.wait = rnd(2.5, 9); return { set: r.state.set }; }); }
+      else if (l.todo.length) { const m = l.todo.shift(); l.up = m.k; this.dress(i); this.bowl(i, { ...m.ball, at: landing(l.form, m.ball) }, m.set, m.st, () => { l.rows = m.rows; l.up = m.next; return { set: m.then }; }); }
     }
   }
 

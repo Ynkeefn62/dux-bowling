@@ -53,7 +53,7 @@ export function track(form, ball, step = 24, until = 0) {
 }
 
 /* ------------------------------------------------------------------ pins as physics bodies */
-const ringed = new Map();
+const ringed = new Map(), FOOT = 0.6;
 /** Points around a stack of rings: [height, radius]. Fixed tables of sine and cosine keep it identical everywhere. */
 const C16 = [1, 0.9238795, 0.7071068, 0.3826834, 0, -0.3826834, -0.7071068, -0.9238795, -1, -0.9238795, -0.7071068, -0.3826834, 0, 0.3826834, 0.7071068, 0.9238795];
 const rings = (rows) => { const p = new Float32Array(rows.length * 48); let i = 0; for (const [h, r] of rows) for (let a = 0; a < 16; a++) { p[i++] = r * C16[a]; p[i++] = h; p[i++] = r * C16[(a + 12) % 16]; } return p; };
@@ -68,15 +68,19 @@ function inertia(outline, lb, cg) {
   return { across: (across / m) * lb, long: (long / m) * lb };
 }
 
-/** Collider pieces for a form's pin, with the pin's base at y = 0. Round parts are true spheres, so pins roll off each other smoothly. */
+/**
+ * Collider pieces for a form's pin, with the pin's base at y = 0. Round parts are true spheres, so pins roll off each other smoothly.
+ * The base is a true flat disc (a candlepin has one at each end): a many-sided base makes a pin shiver on the spot until it falls.
+ */
 function pinPieces(R, form) {
   if (ringed.has(form)) return ringed.get(form);
   const p = FORMS[form].pin, o = p.outline, C = R.ColliderDesc, out = [], at = (h) => { for (let i = 1; i < o.length; i++) if (o[i][0] >= h) { const [a, b] = [o[i - 1], o[i]]; return (a[1] + ((b[1] - a[1]) * (h - a[0])) / (b[0] - a[0] || 1)) / 2; } return 0; };
-  if (p.flat) out.push(() => C.convexHull(rings([0, 3.5, 7.875, 12.25, 15.75].map((h) => [h, at(h)]))));
+  const foot = (y) => out.push(() => { const c = C.cylinder(FOOT / 2, o[0][1] / 2).setTranslation(0, y, 0); c.foot = true; return c; }); foot(FOOT / 2);
+  if (p.flat) { foot(p.h - FOOT / 2); out.push(() => C.convexHull(rings([FOOT / 2, 3.5, 7.875, 12.25, p.h - FOOT / 2].map((h) => [h, at(h)])))); }
   else {
     const belly = o.reduce((a, b) => (b[1] > a[1] ? b : a)), H = p.h, headAt = o[o.length - 5], neck = o.filter((q) => q[0] > belly[0] && q[0] < headAt[0]).reduce((a, b) => (b[1] < a[1] ? b : a));
     const top = headAt[1] / 2, low = Math.max(belly[0] - belly[1] / 2 + 0.05, belly[0] * 0.42);
-    out.push(() => C.convexHull(rings([[0, o[0][1] / 2], [low, at(low)]])));
+    out.push(() => C.convexHull(rings([[FOOT / 2, at(FOOT / 2)], [low, at(low)]])));
     out.push(() => C.ball(belly[1] / 2).setTranslation(0, belly[0], 0));
     out.push(() => C.convexHull(rings([[belly[0], belly[1] / 2 - 0.04], [belly[0] + (neck[0] - belly[0]) * 0.5, at(belly[0] + (neck[0] - belly[0]) * 0.5) - 0.02], [neck[0], neck[1] / 2]])));
     out.push(() => C.convexHull(rings([[neck[0] - 0.2, neck[1] / 2], [headAt[0], top * 0.96]])));
@@ -99,27 +103,110 @@ function deckWorld(R, form) {
     box(s * (LANE.kick + 2), 14, mid - 20, 2, 26, len + 20, 0.55, 0.22); // kickbacks
   }
   box(0, -11, back - 24, 34, 1, 24, 0.05, 0.9); // pit floor
+  box(0, -8.5, back + 1, 34, 4.4, 1, 0.05, 0.9); // the end of the lane, so nothing slides back under it
   box(0, 20, back - 31, 34, 34, 2, 0.03, 0.9); // cushion
   box(0, 47, mid - 20, 34, 1, len + 30, 0.05, 0.4); // under the pinsetter
   return w;
 }
 
-function addPin(R, w, form, pos, rot) {
-  const f = FORMS[form], p = f.pin, I = (p.inertia ||= inertia(p.outline, p.lb, p.cg));
+function addPin(R, w, form, i, pos, rot) {
+  const p = FORMS[form].pin, I = (p.inertia ||= inertia(p.outline, p.lb, p.cg)), parts = [];
   const b = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(pos[0], pos[1], pos[2]).setRotation(rot || still).setAdditionalMassProperties(p.lb, { x: 0, y: p.cg, z: 0 }, { x: I.across, y: I.long, z: I.across }, still).setLinearDamping(0.05).setAngularDamping(0.25).setCcdEnabled(true).setCanSleep(false));
-  for (const make of pinPieces(R, form)) { const c = make(); c.setDensity(0).setFriction(c.band ? 0.55 : p.slide).setRestitution(c.band ? p.bandBounce : p.bounce).setCollisionGroups(PIN); if (c.band) c.setRestitutionCombineRule(R.CoefficientCombineRule.Max); w.createCollider(c, b); }
-  return b;
+  for (const make of pinPieces(R, form)) { const c = make(); c.setDensity(0).setFriction(c.band ? 0.55 : p.slide).setRestitution(c.band ? p.bandBounce : p.bounce).setCollisionGroups(PIN); if (c.band) c.setRestitutionCombineRule(R.CoefficientCombineRule.Max); parts.push(w.createCollider(c, b)); }
+  return { i, b, parts, energy: null, up: 1, rising: false, still: 0, stuck: 0, slips: 0, held: null, pit: false, vel: [0, 0, 0] };
 }
 
-/** Straight up, on the deck, on its base. */
-const upright = (r) => 1 - 2 * (r.x * r.x + r.z * r.z);
+/** Put the pins out. They start asleep, so nothing moves until something hits it. (One step without gravity lets the engine see them first.) */
+function stand(R, w, form, start, awake) { const pins = start.map((s, i) => (s ? addPin(R, w, form, i, s.p, s.q) : null)).filter(Boolean); if (!awake) { w.gravity = { x: 0, y: 0, z: 0 }; w.step(); w.gravity = { x: 0, y: -G, z: 0 }; for (const p of pins) p.b.sleep(); } return pins; }
+
+/** 1 is straight up, 0 is flat on its side. */
+const upright = (r) => 1 - 2 * (r.x * r.x + r.z * r.z), size = (v) => Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z), times = (v, k) => ({ x: v.x * k, y: v.y * k, z: v.z * k });
+
+/* ------------------------------------------------------------------ looking after the pins */
+/*
+ * The engine is good at collisions, but left alone it gets two things about wood wrong. A pin rocking on its base gains energy from
+ * nowhere, so one that was only brushed swings wider and wider until it falls over. And a pin on its side never quite stops, because
+ * nothing slows its rolling. So:
+ *   - a pin rocking with nothing against it can only lose energy, and loses a share each time its base slaps down (steady);
+ *   - a pin on its side is slowed by the wood until it stops, and one that ends up leaning on something slides off it (settle);
+ *   - a pin that has stopped is held where it is until something hits it (hold).
+ * Every pin a roll leaves behind is therefore either standing dead straight or lying down.
+ *
+ * (The engine can put pins to sleep, but only a pin nobody has touched: one that has been in a collision keeps sinking in its sleep.)
+ */
+const NONE = { x: 0, y: 0, z: 0 }, SLAP = 0.93, STRAIGHT = 0.99998, LYING = 0.36, DRAG = 0.055;
+
+/** Is the ball, or a pin that is still moving, against this one? */
+function pushed(w, pin, by) { let yes = false; for (const c of pin.parts) { w.contactPairsWith(c, (o) => { const b = !yes && o.parent(); if (b && !by.get(b.handle)?.held) w.contactPair(c, o, (m) => { if (m.numSolverContacts() > 0) yes = true; }); }); if (yes) break; } return yes; }
+
+/** Off the deck: in a gutter, or over the edge of one. */
+const astray = (t) => t.y < -0.4 || Math.abs(t.x) > LANE.half + 1.2;
+/** Stop a pin where it is. `straight` stands it up properly first: it was a hair off. */
+function hold(pin, straight) { const b = pin.b; let q = b.rotation(), t = b.translation(); if (straight) { const l = Math.sqrt(q.y * q.y + q.w * q.w); q = { x: 0, y: q.y / l, z: 0, w: q.w / l }; t = { x: t.x, y: 0, z: t.z }; } pin.held = { t, q }; pin.still = 0; pin.energy = null; keep(pin); }
+function keep(pin) { const b = pin.b; b.setTranslation(pin.held.t, false); b.setRotation(pin.held.q, false); b.setLinvel(NONE, false); b.setAngvel(NONE, false); }
+
+/** After each step of the engine: a held pin stays put unless it was really hit, and a pin on its feet rocks the way wood does. */
+function steady(w, pin, p, by) {
+  const b = pin.b; if (pin.held) { if (size(b.linvel()) < 1.6 && size(b.angvel()) < 0.6) return keep(pin); pin.held = null; }
+  const q = b.rotation(), up = upright(q); if (up < 0.85) { pin.energy = null; pin.up = up; pin.rising = false; return; }
+  const v = b.linvel(), a = b.angvel(), I = p.inertia, turn = a.x * 2 * (q.x * q.y - q.w * q.z) + a.y * up + a.z * 2 * (q.y * q.z + q.w * q.x), all = a.x * a.x + a.y * a.y + a.z * a.z;
+  const moving = 0.5 * (p.lb * (v.x * v.x + v.y * v.y + v.z * v.z) + I.across * (all - turn * turn) + I.long * turn * turn), height = p.lb * G * (b.translation().y + p.cg * up), alone = !pushed(w, pin, by); let k = 1;
+  if (alone) {
+    if (pin.energy !== null && moving + height > pin.energy) k = moving > 0 && pin.energy > height ? Math.sqrt((pin.energy - height) / moving) : 0;
+    if (pin.rising && up < pin.up) k *= SLAP;
+    if (k < 1) { b.setLinvel(times(v, k), false); b.setAngvel(times(a, k), false); } pin.energy = height + moving * k * k;
+  } else { pin.energy = null; if (moving < 10 * p.lb) { k = 0.985; b.setLinvel(times(v, k), false); b.setAngvel(times(a, k), false); } } // nudged by something slow: it still loses a little
+  if (up !== pin.up) pin.rising = up > pin.up; pin.up = up;
+  pin.still = up > STRAIGHT && moving * k * k < 0.5 * p.lb ? pin.still + (alone ? 5 : 1) : 0; if (pin.still > 50 && !astray(b.translation())) hold(pin, true);
+}
+
+/** Once a frame, for a pin that is no longer standing straight. */
+function settle(R, pin, f) {
+  const p = f.pin, b = pin.b, q = b.rotation(), up = upright(q); if (pin.held) return;
+  if (up > 0.85) {
+    const off = astray(b.translation()), slow = size(b.linvel()) < 0.9 && size(b.angvel()) < 0.35, rocks = off && up > 0.99; pin.stuck = rocks || slow ? pin.stuck + 1 : 0;
+    if (rocks && pin.stuck > 24 && pin.slips < 6) { pin.stuck = 0; pin.slips++; pin.energy = null; b.setLinvel({ x: 0, y: 18, z: -30 }, false); b.setAngvel({ x: -6, y: 0, z: 0 }, false); return; } // on its feet in the gutter: over it goes, toward the pit
+    if (!slow || pin.stuck < 10) return; if (!off && up > 0.9985) return hold(pin, true); pin.still = 9; // a hair off straight because something lies against it: that is a pin still standing
+  }
+  const t = b.translation(), low = t.y + p.cg * up < (p.band ? p.band[2] : p.r) + 0.7, x = 2 * (q.x * q.y - q.w * q.z), z = 2 * (q.y * q.z + q.w * q.x), l = Math.sqrt(x * x + z * z) || 1, dx = x / l, dz = z / l;
+  if (low) { const v = b.linvel(), a = b.angvel(), s = size(v), r = size(a), k = (DRAG * G) / HZ, j = k / p.r; b.setLinvel(times(v, s > k ? 1 - k / s : 0), false); b.setAngvel(times(a, r > j ? 1 - j / r : 0), false); }
+  const v = b.linvel(), a = b.angvel(); pin.still = size(v) < 0.9 && size(a) < 0.35 ? pin.still + 1 : 0;
+  // A banded pin can balance on its rubber and the edge of its base. Real ones roll on over it.
+  if (p.band && pin.still > 1 && up > 0.42 && up < 0.75 && t.y > 0.2) { const w = 5; b.setAngvel({ x: dz * w, y: 0, z: -dx * w }, false); b.setLinvel({ x: dx * w * 2.6, y: 0, z: dz * w * 2.6 }, false); pin.still = 0; return; }
+  if (pin.still < 7) return; if (up < LYING || pin.slips > 5) return hold(pin);
+  // Propped up against something: take away the grip under it and let it go down.
+  pin.slips++; pin.still = pin.stuck = 0; pin.energy = null; for (const c of pin.parts) { c.setFriction(0.01); c.setFrictionCombineRule(R.CoefficientCombineRule.Min); }
+  if (t.y < -1 || t.z < 1 - f.deckBack) return b.setLinvel({ x: -dx * 8, y: 26 + 8 * pin.slips, z: -30 }, false); // caught in a gutter or on the last edge: off you go
+  const side = x > 0 ? -1 : 1, push = 5 * pin.slips; b.setLinvel({ x: (-dx - side * dz) * push, y: 0, z: (-dz + side * dx) * push }, false);
+}
+
+/* ------------------------------------------------------------------ clearing the deck */
+export const PUSH = 0.75; // seconds the bar takes to go from the front of the deck to the pit
+/** Where the bar is, `t` seconds after it sets off. */
+export const barAt = (form, from, t) => { const u = t <= 0 ? 0 : t >= PUSH ? 1 : t / PUSH; return from + (-FORMS[form].deckBack - 5 - from) * u * u * (3 - 2 * u); };
+/** The sweep pushes everything still in `w` into the pit. Real wood: pins roll, turn and pile up in front of it. */
+function sweepUp(R, w, form, pins, lifted, stride) {
+  const f = FORMS[form], left = pins.filter((p) => !has(lifted, p.i)), rec = []; for (const p of pins) if (has(lifted, p.i)) w.removeRigidBody(p.b); if (!left.length) return null; let from = 18;
+  for (const p of left) { const t = p.b.translation(), q = p.b.rotation(), tip = t.z + 2 * (q.y * q.z + q.w * q.x) * f.pin.h; p.b.wakeUp(); for (const c of p.parts) { c.setRestitution(0); c.setRestitutionCombineRule(R.CoefficientCombineRule.Min); } // pushed, not bounced
+    if (t.y > -4 && Math.max(t.z, tip) + 4 > from) from = Math.min(46, Math.max(t.z, tip) + 4); }
+  const bar = w.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 0, from)), add = (x, y, X, Y) => w.createCollider(R.ColliderDesc.cuboid(X, Y, 0.8).setTranslation(x, y, 0).setFriction(0.3).setRestitution(0), bar); add(0, 4.9, 29.7, 4.6); add(25.4, -1.4, 4.2, 1.7); add(-25.4, -1.4, 4.2, 1.7);
+  for (let k = 0; k < PUSH * HZ + 14; k++) {
+    for (let s = 1; s <= SUB; s++) { bar.setNextKinematicTranslation({ x: 0, y: 0, z: barAt(form, from, (k + s / SUB) / HZ) }); w.step(); }
+    const row = new Float32Array(stride); for (let i = 0; i <= f.n; i++) row[7 * i + 1] = -999;
+    for (const p of left) { const t = p.b.translation(), q = p.b.rotation(), o = 7 * (p.i + 1); if (t.y < -5.5 && !p.pit) { p.pit = true; p.b.setLinearDamping(5); p.b.setAngularDamping(6); } row[o] = t.x; row[o + 1] = t.y; row[o + 2] = t.z; row[o + 3] = q.x; row[o + 4] = q.y; row[o + 5] = q.z; row[o + 6] = q.w; } rec.push(row);
+  }
+  return { frames: flat(rec, stride), count: rec.length, from };
+}
+const flat = (rec, stride) => { const out = new Float32Array(rec.length * stride); rec.forEach((r, i) => out.set(r, i * stride)); return out; };
 
 /*
- * roll({ form, set, ball, wood, bumpers })
+ * roll({ form, set, ball, wood, bumpers, clear })
  *   set   bits of the pins standing on their spots
  *   ball  { x inches from center at the foul line, angle as a slope (+ is right), speed mph, side -1 hook left .. 1 hook right }
  *   wood  candlepin only: where each pin is now, [pin, x, y, z, qx, qy, qz, qw], for pins that moved or fell and stayed
- * Returns { frames, stride, count, hz, standing, wood, gutter, hitAt, hits, first }.
+ *   clear true on the last ball at a rack: the sweep then takes the standing pins too
+ * Returns { frames, stride, count, hz, standing, wood, gutter, hitAt, hits, first, sweep }.
+ *   sweep: { frames, count, from }, the fallen pins being pushed into the pit afterwards by a bar that starts at z = from
  *   frames: ball then every pin, 7 numbers each (x y z, qx qy qz qw). A pin that is not on the lane sits at y = -999.
  */
 export function roll(R, input) {
@@ -143,50 +230,43 @@ export function roll(R, input) {
   if (gutter) {
     let [x, y, z, , vz, wx] = last; vz = Math.min(vz, -60);
     for (let k = 0; k < 110; k++) { for (let s = 0; s < SUB; s++) { z += vz * DT; turn(wx, 0, DT); } if (z < -f.deckBack) { y -= 2.2; vz *= 0.9; } const row = idle.slice(); put(row, 0, [x, y, z], bq); rec.push(row); if (y < -30) break; }
-    return done(rec, stride, { standing: standingNow(start, input.set, wood, f), wood: input.wood || [], gutter: true, hits: [{ t: (path.findIndex((s) => Math.abs(s[0]) > LANE.half) || 0) * DT, k: 'gutter', p: 0.6 }], hitAt: null, first: null });
+    let sweep = null; if (input.clear && start.some(Boolean)) { const w = deckWorld(R, form), pins = stand(R, w, form, start); sweep = sweepUp(R, w, form, pins, 0, stride); w.free(); }
+    return done(rec, stride, { sweep, standing: standingNow(start, input.set, wood, f), wood: input.wood || [], gutter: true, hits: [{ t: (path.findIndex((s) => Math.abs(s[0]) > LANE.half) || 0) * DT, k: 'gutter', p: 0.6 }], hitAt: null, first: null });
   }
 
   /* the deck */
-  const w = deckWorld(R, form), bodies = start.map((s) => (s ? addPin(R, w, form, s.p, s.q) : null));
-  for (let k = 0; k < 6; k++) w.step(); // let everything touch down before the ball gets there
+  const w = deckWorld(R, form), pins = stand(R, w, form, start, input.awake), by = new Map(pins.map((p) => [p.b.handle, p]));
   const B = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(last[0], f.ball.r, last[2]).setRotation(bq).setLinvel(last[3], 0, last[4]).setAngvel({ x: last[5], y: 0, z: last[6] }).setCcdEnabled(true).setCanSleep(false).setLinearDamping(0).setAngularDamping(0.05));
   const mass = f.ball.lb, bi = 0.4 * mass * f.ball.r * f.ball.r; w.createCollider(R.ColliderDesc.ball(f.ball.r).setDensity(0).setRestitution(0.5).setFriction(0.12), B); B.setAdditionalMassProperties(mass, { x: 0, y: 0, z: 0 }, { x: bi, y: bi, z: bi }, still, true);
-  const was = bodies.map(() => [0, 0, 0]); let ballWas = [last[3], 0, last[4]], first = null, hitAt = null, quiet = 0, inPit = false;
-  for (let frame = 0; frame < 9 * HZ; frame++) {
-    for (let s = 0; s < SUB; s++) w.step();
-    const row = new Float32Array(stride), t = (arrive + frame) / HZ, bp = B.translation(); let busy = 0;
-    if (!inPit && bp.y < -6) { inPit = true; B.setLinearDamping(4); }
-    put(row, 0, [bp.x, bp.y, bp.z], B.rotation());
-    const bv = B.linvel(), kick = Math.sqrt((bv.x - ballWas[0]) ** 2 + (bv.z - ballWas[2]) ** 2); ballWas = [bv.x, bv.y, bv.z];
-    for (let i = 0; i < n; i++) {
-      const b1 = bodies[i], o = 7 * (i + 1); if (!b1) { row[o + 1] = -999; continue; }
-      const p = b1.translation(), q = b1.rotation(), v = b1.linvel(), old = was[i], dv = Math.sqrt((v.x - old[0]) ** 2 + (v.y - old[1]) ** 2 + (v.z - old[2]) ** 2); was[i] = [v.x, v.y, v.z];
-      put(row, o, [p.x, p.y, p.z], q);
-      if (dv > 26) { if (hitAt === null) { hitAt = t; } if (first === null && kick > 2) first = i; hits.push({ t: round(t, 1e3), k: 'pin', p: round(Math.min(1, dv / 330), 1e2), x: round(p.x, 10) }); }
-      const pit = p.y < -5.5; if (pit && !b1.slow) { b1.slow = true; b1.setLinearDamping(5); b1.setAngularDamping(6); }
-      // A lying pin loses its roll on real wood, and the sweep is down about three seconds after the ball arrives.
-      const since = hitAt === null ? 0 : t - hitAt; if (!pit && since > 1.3 && !b1.lying && upright(q) < 0.6) { b1.lying = true; b1.setLinearDamping(f.wood ? 2.2 : 1.6); b1.setAngularDamping(f.wood ? 3.4 : 2.6); }
-      if (!pit) { const a = b1.angvel(); busy = Math.max(busy, Math.abs(v.x) + Math.abs(v.y) + Math.abs(v.z) + (Math.abs(a.x) + Math.abs(a.z)) * 3); }
+  let ballWas = [last[3], last[4]], first = null, hitAt = null, quiet = 0, inPit = false;
+  for (let frame = 0; frame < 12 * HZ; frame++) {
+    const awake = pins.filter((p) => !p.pit && !p.b.isSleeping());
+    for (let s = 0; s < SUB; s++) { w.step(); for (const p of awake) steady(w, p, f.pin, by); }
+    const row = idle.slice(), t = (arrive + frame) / HZ, bp = B.translation(), bv = B.linvel(), kick = Math.sqrt((bv.x - ballWas[0]) ** 2 + (bv.z - ballWas[1]) ** 2); ballWas = [bv.x, bv.z];
+    if (!inPit && bp.y < -6) { inPit = true; B.setLinearDamping(4); } put(row, 0, [bp.x, bp.y, bp.z], B.rotation()); let busy = false;
+    for (const pin of pins) {
+      const b1 = pin.b, p = b1.translation(), v = b1.linvel(), old = pin.vel, dv = Math.sqrt((v.x - old[0]) ** 2 + (v.y - old[1]) ** 2 + (v.z - old[2]) ** 2);
+      if (dv > 26) { if (hitAt === null) { hitAt = t; } if (first === null && kick > 2) first = pin.i; hits.push({ t: round(t, 1e3), k: 'pin', p: round(Math.min(1, dv / 330), 1e2), x: round(p.x, 10) }); }
+      if (!pin.pit && p.y < -5.5) { pin.pit = true; b1.setLinearDamping(5); b1.setAngularDamping(6); } if (pin.pit) busy ||= p.y > -25 && size(v) > 6; else if (!b1.isSleeping()) { settle(R, pin, f); busy ||= !pin.held; }
+      const n1 = b1.linvel(); pin.vel = [n1.x, n1.y, n1.z]; const at = b1.translation(); put(row, 7 * (pin.i + 1), [at.x, at.y, at.z], b1.rotation());
     }
     rec.push(row);
-    // Finished once the ball is away and nothing on the deck has moved for a third of a second.
-    const away = bp.z < -f.deckBack - 4 || bp.y < -4 || Math.abs(bv.x) + Math.abs(bv.z) < 1.5;
-    quiet = away && busy < 1.6 ? quiet + 1 : 0; const late = hitAt === null ? frame / HZ - 1.2 : t - hitAt; if (quiet > 16 || (away && late > (f.wood ? 4.6 : 3.1))) break;
+    // Finished once the ball is away and every pin on the deck has come to rest.
+    const away = bp.z < -f.deckBack - 4 || bp.y < -4 || Math.abs(bv.x) + Math.abs(bv.z) < 1.5; quiet = away && !busy ? quiet + 1 : 0; if (quiet > 8 || (away && (hitAt === null ? frame / HZ : t - hitAt) > 8.5)) break;
   }
 
   /* what is left */
   let standing = 0; const left = [];
-  for (let i = 0; i < n; i++) {
-    const b1 = bodies[i]; if (!b1) continue; const p = b1.translation(), q = b1.rotation(), onDeck = p.y > -1 && p.z > -f.deckBack - 2, up = upright(q) > 0.95 && p.y > -0.4 && p.y < 0.6;
-    if (up && Math.abs(p.x) < LANE.half + 1.2) standing |= 1 << i;
-    if (f.wood && onDeck && p.z < 24) left.push([i, round(p.x, 1e3), round(Math.max(p.y, 0), 1e3), round(p.z, 1e3), round(q.x), round(q.y), round(q.z), round(q.w)]);
+  for (const { i, b: b1 } of pins) {
+    const p = b1.translation(), q = b1.rotation(), up = upright(q) > 0.998 && p.y > -0.4 && p.y < 0.4 && Math.abs(p.x) < LANE.half + 1.2;
+    if (up) standing |= 1 << i; if (f.wood && p.y > -5 && p.z > -f.deckBack - 2 && p.z < 24) left.push([i, round(p.x, 1e3), round(p.y, 1e3), round(p.z, 1e3), round(q.x), round(q.y), round(q.z), round(q.w)]);
   }
-  w.free();
-  return done(rec, stride, { standing, wood: left, gutter: false, hits, hitAt, first });
+  const sweep = sweepUp(R, w, form, pins, input.clear ? 0 : standing, stride); w.free();
+  return done(rec, stride, { standing, wood: left, gutter: false, hits, hitAt, first, sweep });
 }
 /** Wood that is lying down never counts as standing. */
-function standingNow(start, set, wood, f) { let m = 0; for (let i = 0; i < f.n; i++) if (start[i] && (!wood.has(i) ? has(set, i) : upright(start[i].q) > 0.95)) m |= 1 << i; return m; }
-function done(rec, stride, extra) { const frames = new Float32Array(rec.length * stride); rec.forEach((r, i) => frames.set(r, i * stride)); return { frames, stride, count: rec.length, hz: HZ, ...extra }; }
+function standingNow(start, set, wood, f) { let m = 0; for (let i = 0; i < f.n; i++) if (start[i] && (!wood.has(i) ? has(set, i) : upright(start[i].q) > 0.998 && start[i].p[1] > -0.4)) m |= 1 << i; return m; }
+const done = (rec, stride, extra) => ({ frames: flat(rec, stride), stride, count: rec.length, hz: HZ, ...extra });
 
 /** Just the ball's way down the lane, worked out at once, so it can leave the hand while the pins are still being figured out. */
 export function leadIn(input) {

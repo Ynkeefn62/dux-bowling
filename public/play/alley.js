@@ -10,7 +10,7 @@
 import * as THREE from '../avatar/vendor/three.js';
 import { ballTexture } from '../avatar/body.js';
 import { FORMS, LANE, has } from './forms.js';
-import { HZ, track } from './sim.js';
+import { HZ, PUSH, barAt, track } from './sim.js';
 import { C, THEMES, approachWood, canvas, carpet, drawAd, drawMonitor, laneWood, maskArt, neonSign, numberTag, pinPaint, softSpot, texture } from './theme.js';
 
 export const LANES = 12, FOUL = LANE.headFt * 12, P = LANE.pitch;
@@ -57,7 +57,7 @@ class PinKit {
     this.near = mk(near, this.mats[0], 0); this.far = mk(far, this.mats[1], 0); this.back = mk(flipped(far), this.mats[2], 0); this.paint = paint;
   }
   begin() { this.near.count = this.far.count = this.back.count = 0; }
-  add(x, y, z, qx, qy, qz, qw, close) { q4.set(qx, qy, qz, qw); m4.compose(v3.set(x, y, z), q4, one); const m = close ? this.near : this.far; m.setMatrixAt(m.count++, m4); if (y > -1) { q4.set(-qx, qy, -qz, qw); m4.compose(v3.set(x, -y, z), q4, one); this.back.setMatrixAt(this.back.count++, m4); } }
+  add(x, y, z, qx, qy, qz, qw, close) { q4.set(qx, qy, qz, qw); m4.compose(v3.set(x, y, z), q4, one); const m = close ? this.near : this.far; m.setMatrixAt(m.count++, m4); if (y > -1 && y < 9) { q4.set(-qx, qy, -qz, qw); m4.compose(v3.set(x, -y, z), q4, one); this.back.setMatrixAt(this.back.count++, m4); } }
   end() { for (const m of [this.near, this.far, this.back]) { m.instanceMatrix.needsUpdate = true; m.visible = m.count > 0; } }
   dispose() { for (const m of [this.near, this.far, this.back]) { m.removeFromParent(); m.geometry.dispose(); m.dispose(); } this.mats.forEach((m) => m.dispose()); this.paint.dispose(); }
 }
@@ -68,14 +68,14 @@ class Lane {
   constructor(alley, i) { this.alley = alley; this.i = i; this.x = (i - alley.mine) * P; this.form = 'duckpin'; this.pins = new Float32Array(70); this.shown = new Uint8Array(10); this.lift = 0; this.sweep = null; this.play = null; this.cycle = null; this.fly = null; this.look = 'plain'; this.rack(FORMS.duckpin.all, []); }
   get f() { return FORMS[this.form]; }
   put(k, x, y, z, qx = 0, qy = 0, qz = 0, qw = 1) { const o = k * 7, p = this.pins; p[o] = x; p[o + 1] = y; p[o + 2] = z; p[o + 3] = qx; p[o + 4] = qy; p[o + 5] = qz; p[o + 6] = qw; this.shown[k] = y > -30 ? 1 : 0; }
-  setForm(form) { if (form !== this.form) { this.form = form; this.shown.fill(0); const p = this.alley.wide.attributes.position; p.setZ(this.i * 4 + 2, -this.f.deckBack); p.setZ(this.i * 4 + 3, -this.f.deckBack); p.needsUpdate = true; const s = this.alley.skins?.[this.i]; if (s) this.alley.setBall(this.i, s, form); } this.lift = 0; this.play = this.cycle = this.fly = null; this.ballOff(); }
+  setForm(form) { if (form !== this.form) { this.form = form; this.shown.fill(0); const p = this.alley.wide.attributes.position; p.setZ(this.i * 4 + 2, -this.f.deckBack); p.setZ(this.i * 4 + 3, -this.f.deckBack); p.needsUpdate = true; const s = this.alley.skins?.[this.i]; if (s) this.alley.setBall(this.i, s, form); } this.lift = 0; this.play = this.fly = null; this.park(); this.ballOff(); }
   /** Stand these pins on their spots at once. wood: candlepins left lying on the lane. */
   rack(set, wood = []) { const s = this.f.spots; this.shown.fill(0); for (let k = 0; k < this.f.n; k++) if (has(set, k)) this.put(k, s[k][0], 0, s[k][1]); for (const w of wood) this.put(...w); this.set = set; this.wood = wood; this.lift = 0; }
   ballOff() { const b = this.alley.balls[this.i]; if (b) b.visible = b.userData.back.visible = false; }
   ballAt(x, y, z, q) { const b = this.alley.balls[this.i], r = this.f.ball.r, k = b.userData.back; b.visible = true; b.position.set(this.x + x, y, z); if (q) b.quaternion.copy(q); b.scale.setScalar(r); k.visible = y > r - 1 && y < 60 && z < FOUL; k.position.set(this.x + x, -y, z); k.quaternion.set(-b.quaternion.x, b.quaternion.y, -b.quaternion.z, b.quaternion.w); k.scale.set(r, r, r); b.userData.h = y - r; }
 
   /* ---- a full recording from sim.js, played frame by frame */
-  roll(rec, on = {}, t = 0) { this.play = { rec, on, t, hit: 0, from: on.from || null, hold: !!on.hold }; this.cycle = null; return rec.count / HZ; }
+  roll(rec, on = {}, t = 0) { this.play = { rec, on, t, hit: 0, from: on.from || null, hold: !!on.hold }; this.park(); return rec.count / HZ; }
   /** The full recording is ready: carry on from the same moment. */
   swap(rec) { if (this.play) { this.play.rec = rec; this.play.hold = false; } }
   sample(rec, t) {
@@ -91,7 +91,7 @@ class Lane {
   /* ---- a quick stand-in for lanes that are far away: the same ball path, and pins that simply fly back */
   quick({ ball, set, standing, wood }, on = {}) {
     const pts = track(this.form, ball, 12), gut = pts.findIndex((p) => Math.abs(p[0]) > LANE.half); let t = 0; const v0 = ball.speed * 17.6, line = pts.map(([x, z], k) => { const g = (FOUL - z) / FOUL; if (k) t += 12 / (v0 * (1 - 0.13 * g)); return [t, gut >= 0 && k >= gut ? Math.sign(pts[gut][0]) * (LANE.half + LANE.gutter / 2) : x, gut >= 0 && k >= gut ? -1 : 0, z]; });
-    this.fly = { t: 0, line, set, standing, wood, on, spin: 0, pins: null, v: v0 * 0.87 }; this.cycle = null; return t + 2.2;
+    this.fly = { t: 0, line, set, standing, wood, on, spin: 0, pins: null, v: v0 * 0.87 }; this.park(); return t + 2.2;
   }
   stepQuick(dt) {
     const f = this.fly, r = this.f.ball.r, L = f.line, end = L.at(-1), was = f.t; f.t += dt; f.spin += (f.v / r) * dt; q4.setFromAxisAngle(v3.set(-1, 0, 0), f.spin % 6.2832);
@@ -105,17 +105,35 @@ class Lane {
     if (s > 1.7) { const d = f.on.done; this.fly = null; this.ballOff(); d?.(); }
   }
 
-  /* ---- clear the fallen pins and set the next rack. Standing pins lift, the sweep passes, pins come back down. */
-  reset(next, { quick = false } = {}) { this.play = this.fly = null; this.ballOff(); return new Promise((ok) => { this.cycle = { t: 0, next, done: ok, dur: quick ? 1.15 : 1.7, keep: next.keep || 0 }; }); }
+  /** Put the machine away. */
+  park() { if (!this.cycle) return; this.cycle = null; this.alley.sweeps[this.i].visible = this.alley.tables[this.i].visible = false; }
+  /*
+   * ---- clear the deck and set the next rack, in the order a real machine does it: a bar drops in front of the pins, the table comes down
+   * and lifts whatever is still standing, the bar pushes the rest into the pit, and the table sets the pins back down.
+   * next: { set, keep (standing pins to lift and put back), wood }. sweep: how the fallen pins went, from sim.js. Without it they are just pushed.
+   * wait(): true while nobody is looking, so the machine lifts away as the lane comes back into view. Then it resolves as soon as the pins are standing.
+   */
+  reset(next, { sweep = null, wait = null } = {}) {
+    this.play = this.fly = null; this.ballOff(); const keep = next.keep || 0, down = Array.from({ length: this.f.n }, (_, k) => k).some((k) => this.shown[k] && !has(keep, k));
+    if (next.wood?.length || (!down && keep === next.set)) { this.rack(next.set, next.wood || []); return Promise.resolve(); } // candlepin leaves its wood, and nothing down means nothing to do
+    const push = keep ? 0.62 : 0.22, set = push + PUSH + 0.04; return new Promise((ok) => { this.cycle = { t: 0, next, keep, sweep, push, set, end: set + 0.8, from: sweep?.from || 18, done: ok, wait, hit: [] }; });
+  }
   stepCycle(dt) {
-    const c = this.cycle, D = c.dur, bar = this.alley.sweeps[this.i]; c.t += dt; const t = c.t / D; bar.visible = true;
-    if (c.next.wood?.length) { this.cycle = null; bar.visible = false; this.rack(c.next.set, c.next.wood); return c.done(); } // candlepin keeps its wood: nothing to sweep
-    const down = ease(clamp(t / 0.16, 0, 1)), go = ease(clamp((t - 0.2) / 0.3, 0, 1)), up = ease(clamp((t - 0.62) / 0.16, 0, 1)), z = lerp(10, -this.f.deckBack - 8, go * (1 - ease(clamp((t - 0.52) / 0.12, 0, 1))));
-    bar.position.set(this.x, lerp(28, 5.2, down * (1 - up)), z);
-    for (let k = 0; k < this.f.n; k++) { if (!this.shown[k]) continue; const o = k * 7, p = this.pins; if (!c.swapped && has(c.keep, k)) { p[o + 1] = ease(clamp((t - 0.05) / 0.16, 0, 1)) * 30; } else if (!c.swapped && p[o + 2] > z - 2 && go > 0) { p[o + 2] = z - 2; if (z < -this.f.deckBack + 2) this.shown[k] = 0; } }
-    if (!c.swapped && t > 0.55) { c.swapped = true; this.rack(c.next.set, []); }
-    if (c.swapped) { const y = (1 - ease(clamp((t - 0.58) / 0.36, 0, 1))) * 32; for (let k = 0; k < this.f.n; k++) if (this.shown[k]) this.pins[k * 7 + 1] = y; }
-    if (t >= 1) { this.cycle = null; bar.visible = false; this.rack(c.next.set, []); c.done(); }
+    const c = this.cycle, f = this.f; c.t += dt; if (c.wait && c.t >= c.set + 0.5) { c.done?.(); c.done = null; if (c.wait()) c.t = c.set + 0.5; }
+    const t = c.t, bar = this.alley.sweeps[this.i], table = this.alley.tables[this.i], go = (a, len) => ease(clamp((t - a) / len, 0, 1)), n = f.n, head = f.pin.h * 0.79, HIGH = 32;
+    const z = t < c.push + PUSH ? barAt(this.form, c.from, t - c.push) : lerp(barAt(this.form, c.from, PUSH), 18, go(c.push + PUSH, 0.3)); bar.visible = true; bar.position.set(this.x, lerp(30, 4.9, go(0, 0.2)) + 25 * go(c.set + 0.56, 0.2), z);
+    // the table: down for the pins that are standing, then down again with the next rack
+    const first = c.keep ? go(0.1, 0.26) - go(0.4, 0.24) : 0, second = go(c.set, 0.44) - go(c.set + 0.5, 0.26), y = HIGH * (1 - Math.max(first, second)); table.visible = y < HIGH - 0.1; table.position.set(this.x, y + head + 2.6, -(f.deckBack - 3) / 2); table.scale.z = (f.deckBack + 8) / 42;
+    if (!c.set2) {
+      const k60 = (t - c.push) * HZ; for (let k = 0; k < n; k++) {
+        if (!this.shown[k]) continue; const o = k * 7, p = this.pins; if (has(c.keep, k)) { if (t > 0.4) p[o + 1] = y; continue; } if (k60 < 0) continue;
+        if (c.sweep) { const a = Math.min(c.sweep.count - 1, Math.floor(k60)), F = c.sweep.frames, q = (a * (n + 1) + k + 1) * 7; if (F[q + 1] < -30 || a >= c.sweep.count - 1) this.shown[k] = 0; else for (let i = 0; i < 7; i++) p[o + i] = F[q + i]; } // the real thing
+        else if (p[o + 2] > z - 2.4) { const h = (c.hit[k] ||= { t, y: p[o + 1], flat: 1 - 2 * (p[o + 3] ** 2 + p[o + 5] ** 2) < 0.7, at: [p[o + 3], p[o + 4], p[o + 5], p[o + 6]] }); p[o + 2] = z - 2.4; if (!h.flat) { const a = Math.min(1.5, (t - h.t) * 7) / 2; p[o + 3] = -Math.sin(a); p[o + 4] = p[o + 5] = 0; p[o + 6] = Math.cos(a); p[o + 1] = Math.sin(a * 2) * 1.6; } if (z < 2 - f.deckBack) { p[o + 1] -= 60 * dt; if (p[o + 1] < -9) this.shown[k] = 0; } }
+      }
+      if (t >= c.set) { c.set2 = true; this.rack(c.next.set, []); }
+    }
+    if (c.set2) for (let k = 0; k < n; k++) if (this.shown[k]) this.pins[k * 7 + 1] = t < c.set + 0.44 ? y : 0;
+    if (t >= c.end) { const ok = c.done; this.park(); ok?.(); }
   }
   step(dt) {
     if (this.play) { const p = this.play, was = p.t, T = p.rec.count / HZ; p.t = p.hold ? Math.min(p.t + dt, T - 0.001) : p.t + dt; while (p.hit < p.rec.hits.length && p.rec.hits[p.hit].t <= p.t) { p.on.hit?.(p.rec.hits[p.hit]); p.hit++; } this.sample(p.rec, p.t); if (p.t >= T && was < T) { this.play = null; this.ballOff(); p.on.done?.(); } }
@@ -129,12 +147,12 @@ export class Alley {
   /** opts: { mine (which lane is yours, 0 to 11), theme, big (TV or desktop), pixelRatio, ads: { mask: [ad, ad], wall: [ad, ad], lane: ad } } */
   constructor(cv, { mine = 5, theme = 'classic', big = false, pixelRatio, ads = {}, preserve = false } = {}) {
     this.mine = mine; this.theme = theme; this.big = big; this.ads = ads; this.kits = new Map(); this.time = 0; this.shake = 0; this.busyUntil = 0; this.calm = false;
-    const r = (this.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: preserve })); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1; r.setClearColor('#05070f');
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: preserve })); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1; r.setClearColor('#05070f');
     this.maxRatio = Math.min(2, pixelRatio || devicePixelRatio || 1); this.ratio = this.maxRatio; r.setPixelRatio(this.ratio);
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(40, 1, 4, 4000); this.eye = { p: new THREE.Vector3(0, 120, 1150), t: new THREE.Vector3(0, 30, 200), fov: 40 }; this.shot = { name: 'house', k: 1.4 };
     this.house = new THREE.Group(); this.scene.add(this.house); this.actors = new THREE.Group(); this.scene.add(this.actors);
     this.wood = laneWood(); this.boards = approachWood(); this.rug = carpet(); this.spot = softSpot();
-    this.balls = []; this.sweeps = []; this.screens = []; this.lanes = [];
+    this.balls = []; this.sweeps = []; this.tables = []; this.screens = []; this.lanes = [];
     this.build(); for (let i = 0; i < LANES; i++) this.lanes.push(new Lane(this, i));
   }
   laneX(i) { return (i - this.mine) * P; }
@@ -207,11 +225,12 @@ export class Alley {
     }
     const sign = plane(208, 78, neonSign(this.theme), 0, 102, MASK.z - 4, { mat: { transparent: true, depthWrite: false } }); sign.renderOrder = 1; this.sign = sign; const st = twin(sign); st.renderOrder = 1; st.material.color.set('#8a8a8a');
     for (const [i, ad] of (this.ads.wall || []).entries()) { const cv = canvas(384, 512); drawAd(cv.getContext('2d'), 384, 512, ad); for (const z of [330, 610]) plane(72, 96, texture(cv), i ? W1 - 0.6 : W0 + 0.6, 78, z + (i ? 0 : 0), { ry: i ? -Math.PI / 2 : Math.PI / 2 }); }
-    this.screens = []; for (let i = 0; i < LANES; i++) { const cv = canvas(320, 180), t = texture(cv, { aniso: 8 }), m = plane(SCREEN.w, SCREEN.h, t, this.laneX(i), SCREEN.low + SCREEN.h / 2, SCREEN.z); m.rotation.x = 0.1; const back = new THREE.Mesh(new THREE.BoxGeometry(SCREEN.w + 2, SCREEN.h + 2, 2), new THREE.MeshBasicMaterial({ toneMapped: false, color: '#0a0d1a' })); back.position.z = -1.2; m.add(back); const pole = new THREE.Mesh(new THREE.BoxGeometry(1.4, CEIL - SCREEN.low - SCREEN.h, 1.4), back.material); pole.position.set(0, (CEIL - SCREEN.low) / 2, -1.4); m.add(pole); this.screens.push({ cv, t }); this.setScreen(i, this.shown?.[i] || { idle: true }); }
+    this.screens = []; for (let i = 0; i < LANES; i++) { const cv = canvas(320, 180), t = texture(cv, { aniso: 8 }), m = plane(SCREEN.w, SCREEN.h, t, this.laneX(i), SCREEN.low + SCREEN.h / 2, SCREEN.z); m.rotation.x = 0.1; const back = new THREE.Mesh(new THREE.BoxGeometry(SCREEN.w + 2, SCREEN.h + 2, 2), new THREE.MeshBasicMaterial({ toneMapped: false, color: '#0a0d1a' })); back.position.z = -1.2; m.add(back); const pole = new THREE.Mesh(new THREE.BoxGeometry(1.4, CEIL - SCREEN.low - SCREEN.h, 1.4), back.material); pole.position.set(0, (CEIL - SCREEN.low) / 2, -1.4); m.add(pole); this.screens.push({ cv, t, m }); this.setScreen(i, this.shown?.[i] || { idle: true }); }
 
     /* balls, sweeps, and the dark spots under things */
-    this.balls = []; this.sweeps = []; const sphere = (this.sphere ||= new THREE.SphereGeometry(1, 36, 24));
-    for (let i = 0; i < LANES; i++) { const b = add(new THREE.Mesh(sphere, new THREE.MeshStandardMaterial({ roughness: 0.09, envMapIntensity: 1.15 }))), k = add(new THREE.Mesh(sphere, inWood(new THREE.MeshBasicMaterial({ toneMapped: false, color: '#9a8a78' })))); b.visible = k.visible = false; b.userData = { back: k }; this.balls.push(b); this.setBall(i, this.skins?.[i] || { a: '#ff7a2f', b: '#17181b', finish: 'swirl' }); const s = add(new THREE.Mesh(new THREE.BoxGeometry(P - 8, 9, 1.6), new THREE.MeshLambertMaterial({ color: '#2b3354' }))); s.visible = false; const lip = new THREE.Mesh(new THREE.BoxGeometry(P - 8, 1.2, 1.8), new THREE.MeshBasicMaterial({ toneMapped: false, color: T.mine })); lip.position.y = -2.6; s.add(lip); this.sweeps.push(s); }
+    this.balls = []; this.sweeps = []; this.tables = []; const sphere = (this.sphere ||= new THREE.SphereGeometry(1, 36, 24));
+    for (let i = 0; i < LANES; i++) { const b = add(new THREE.Mesh(sphere, new THREE.MeshStandardMaterial({ roughness: 0.09, envMapIntensity: 1.15 }))), k = add(new THREE.Mesh(sphere, inWood(new THREE.MeshBasicMaterial({ toneMapped: false, color: '#9a8a78' })))); b.visible = k.visible = false; b.userData = { back: k }; this.balls.push(b); this.setBall(i, this.skins?.[i] || { a: '#ff7a2f', b: '#17181b', finish: 'swirl' }); const s = add(new THREE.Mesh(new THREE.BoxGeometry(P - 8, 9, 1.6), new THREE.MeshLambertMaterial({ color: '#2b3354' }))); s.visible = false; const lip = new THREE.Mesh(new THREE.BoxGeometry(P - 8, 1.2, 1.8), new THREE.MeshBasicMaterial({ toneMapped: false, color: T.mine })); lip.position.y = -2.6; s.add(lip); this.sweeps.push(s);
+      const t = add(new THREE.Mesh(new THREE.BoxGeometry(LANE.half * 2 + 7, 5.2, 42), new THREE.MeshLambertMaterial({ color: '#222a4c' }))), edge = new THREE.Mesh(new THREE.BoxGeometry(LANE.half * 2 + 7.2, 0.7, 42.2), new THREE.MeshLambertMaterial({ color: '#39456f' })); edge.position.y = -2.5; t.add(edge); t.visible = false; this.tables.push(t); }
     const spot = new THREE.PlaneGeometry(1, 1); spot.rotateX(-Math.PI / 2); this.spots = add(new THREE.InstancedMesh(spot, new THREE.MeshBasicMaterial({ toneMapped: false, map: this.spot, transparent: true, depthWrite: false }), MAXPINS + LANES * 2)); this.spots.frustumCulled = false; this.spots.renderOrder = 4; this.addGuide(add);
   }
   clear() { for (const o of [...this.house.children]) { this.house.remove(o); o.traverse((m) => { if (m.geometry && m.geometry !== this.sphere) m.geometry.dispose(); const mt = m.material; if (mt) { if (mt.map && ![this.wood, this.boards, this.rug, this.spot].includes(mt.map)) mt.map.dispose(); mt.dispose(); } if (m.isInstancedMesh) m.dispose(); }); } }
@@ -238,6 +257,10 @@ export class Alley {
   setMine(i) { if (i === this.mine) return; this.mine = i; for (const l of this.lanes) l.x = this.laneX(l.i); this.build(); }
   setAds(ads) { this.ads = ads; this.build(); }
   setScreen(i, data) { (this.shown ||= [])[i] = data; const s = this.screens[i]; if (!s) return; drawMonitor(s.cv.getContext('2d'), 320, 180, { n: i + 1, mine: i === this.mine, theme: this.theme, ad: this.ads.screens?.[i % (this.ads.screens?.length || 1)], ...data }); s.t.needsUpdate = true; }
+  /** Paint something of your own on the screen over lane i, until the next setScreen. */
+  paintScreen(i, draw) { const s = this.screens[i]; if (!s) return; draw(s.cv.getContext('2d'), 320, 180); s.t.needsUpdate = true; }
+  /** Where the screen over your lane is in the picture: [left, top, width, height] in page pixels. */
+  screenRect() { const s = this.screens[this.mine], c = this.camera, [W, H] = this.size; if (!s) return null; c.updateMatrixWorld(); s.m.updateMatrixWorld(); const X = [], Y = []; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { s.m.localToWorld(v3.set((a * SCREEN.w) / 2, (b * SCREEN.h) / 2, 0)).project(c); X.push(((v3.x + 1) / 2) * W); Y.push(((1 - v3.y) / 2) * H); } const x = Math.min(...X), y = Math.min(...Y); return [x, y, Math.max(...X) - x, Math.max(...Y) - y]; }
   /** skin: { kind, finish, a, b } */
   setBall(i, skin, form) { (this.skins ||= [])[i] = skin; const b = this.balls[i]; if (!b) return; const map = this.skinMap(skin, FORMS[form || this.lanes[i]?.form || 'duckpin'].ball.kind); b.material.map = map; b.userData.back.material.map = map; b.material.emissive.set(skin.glow || '#000000'); b.material.emissiveMap = skin.glow ? map : null; b.material.emissiveIntensity = skin.glow ? 0.55 : 0; b.material.metalness = skin.metal || 0; b.material.needsUpdate = b.userData.back.material.needsUpdate = true; }
   skinMap(s, kind) { const k = `${kind}${s.finish}${s.a}${s.b}`; this.maps ||= new Map(); if (!this.maps.has(k)) { if (this.maps.size > 40) { const [old, t] = this.maps.entries().next().value; if (!this.balls.some((b) => b.material.map === t)) { t.dispose(); this.maps.delete(old); } } this.maps.set(k, ballTexture(kind === 'ninepin' ? 'duckpin' : kind, s.finish, s.a, s.b)); } return this.maps.get(k); }
@@ -249,7 +272,7 @@ export class Alley {
   }
 
   /* ---- cameras */
-  /** name: house | aim | walk | follow | pins | wide. k is how quickly the camera gets there. */
+  /** name: house | aim | walk | follow | pins | wide | cheer | board (the screen over your lane, closing in). k is how quickly the camera gets there. */
   look(name, o = {}) { this.shot = { name, k: 3.2, ...o }; if (o.cut) this.aimCamera(0, true); }
   want() {
     const s = this.shot, a = this.camera.aspect, tall = a < 0.8, b = this.lane?.ball || [0, 4, FOUL], x = s.x || 0, slow = this.calm ? 0 : 1;
@@ -259,6 +282,7 @@ export class Alley {
       case 'follow': { const z = Math.max(b[2] + 170, tall ? 184 : 172), u = clamp((z - 200) / 560, 0, 1); return { p: [b[0] * 0.55 * u + 5 * u, lerp(tall ? 46 : 38, 60, u), z], t: [b[0] * 0.5 * u, 9 + 6 * u, Math.min(b[2] - 60, 40) - 30], h: lerp(17.5, 20, u), v: 29 }; }
       case 'pins': return { p: [slow * Math.sin(this.time * 0.35) * 9, tall ? 42 : 36, tall ? 180 : 152], t: [0, 9, -14], h: 17.5, v: 29 };
       case 'cheer': return tall ? { p: [x * 0.5 + 34, 62, FOUL + 232], t: [x * 0.5 - 6, 40, FOUL + 40], h: 19, v: 34 } : { p: [x * 0.5 + 52, 60, FOUL + 218], t: [x * 0.5 - 2, 44, FOUL + 40], h: 38, v: 30 };
+      case 'board': { const y = SCREEN.low + SCREEN.h / 2, u = ease(clamp((this.time - (s.at ??= this.time)) / 0.5, 0, 1)); return { p: [tall ? 0 : lerp(15, 6, u), y - lerp(20, 9, u), SCREEN.z + (tall ? lerp(158, 112, u) : lerp(150, 92, u))], t: [0, y - 1, SCREEN.z], h: tall ? 29 : 44, v: 29 }; }
       case 'over': return { p: [0, 92, 66], t: [0, 0, -17], h: 22, v: 44 };
       case 'wide': return { p: [30, 92, FOUL + 430], t: [0, 44, 120], h: 34, v: 38 };
       default: { const w = slow * Math.sin(this.time * 0.09), m = (this.X0 + this.X1) / 2; return tall ? { p: [m * 0.5 + w * 150, 126, FOUL + 420], t: [m * 0.6 + w * 210, 60, 120], h: 30, v: 40 } : { p: [m * 0.7 + w * 170, 116, FOUL + 400], t: [m * 0.8 + w * 60, 58, 120], h: 52, v: 38 }; }
