@@ -90,6 +90,8 @@ export function frameTotals(form, frames, n) {
   }
   return out;
 }
+/** Which try at this rack ball i of a frame was: 1, 2 or 3. Pins still up from the ball before mean the same rack, even if that ball hit nothing. */
+const tryAt = (fr, i) => { let k = 1; for (; i > 0 && fr[i - 1].s & ~fr[i - 1].d; i--) k++; return k; };
 /** Is the tenth (or last) frame finished? Three balls in the three-ball games; two in tenpin unless you strike or spare. */
 const lastDone = (form, fr) => { const f = FORMS[form]; if (fr.length >= 3) return true; if (f.balls === 3) return false; return fr.length === 2 && total(fr, form) < f.full; };
 /** What to count while the game is on: the last settled total, plus anything rolled since. */
@@ -130,9 +132,9 @@ export function ball(state, r) {
   function standard() {
     if (s.form === 'ninepin') return nine(); if (s.form === 'texas9') return texas();
     const i = me.frames.length - 1, fr = me.frames[i], last = i === s.frames - 1; fr.push({ s: set, d: down });
-    const n = fr.length, own = total(fr, s.form), first = set === f.all;
-    if (clear && first) say('strike', { row: streak(me.frames, f.all) }); else if (clear && (last ? n === 2 || (n === 3 && fr[1].s === f.all) : n === 2)) say('spare', { leaf: leafName(s.form, set) }); else if (clear) say('ten');
-    else if (first && n === 1) say(isSplit(s.form, up) ? 'split' : 'count', { n: worth(s.form, down), leaf: leafName(s.form, up) }); else if (down) say('count', { n: worth(s.form, down) });
+    const n = fr.length, own = total(fr, s.form), k = tryAt(fr, n - 1);
+    if (clear) say(...(k === 1 ? ['strike', { row: streak(me.frames) }] : k === 2 ? ['spare', { leaf: leafName(s.form, set) }] : ['ten']));
+    else if (n === 1) say(isSplit(s.form, up) ? 'split' : 'count', { n: worth(s.form, down), leaf: leafName(s.form, up) }); else if (down) say('count', { n: worth(s.form, down) });
     const done = last ? lastDone(s.form, fr) : own === f.full || n === f.balls;
     if (!done) { if (clear) rack(f.all); else keep(); return; }
     if (!last) me.frames.push([]); else me.done = true;
@@ -195,7 +197,7 @@ export function ball(state, r) {
   function finish() { if (!s.winners) { const t = s.p.map((x, k) => scoreOf(s, k)), best = s.mode === 'golf' ? Math.min(...t) : Math.max(...t); s.winners = t.map((x, k) => k).filter((k) => t[k] === best); } say('over', { winners: s.winners }); }
 }
 /** Strikes in a row, up to and including the ball just rolled. */
-function streak(frames, all) { const b = frames.flat(); let n = 0; for (let i = b.length - 1; i >= 0 && b[i].s === all && b[i].d === all; i--) n++; return n; }
+function streak(frames) { let n = 0; for (let j = frames.length - 1; j >= 0; j--) for (let fr = frames[j], i = fr.length - 1; i >= 0; i--) { if (fr[i].s & ~fr[i].d || tryAt(fr, i) > 1) return n; n++; } return n; }
 
 /* ------------------------------------------------------------------ reading the score */
 export function scoreOf(s, k) {
@@ -205,7 +207,7 @@ export function scoreOf(s, k) {
 }
 /** One ball as it is written on a score sheet. */
 export function mark(form, fr, i) {
-  const f = FORMS[form], b = fr[i], v = worth(form, b.d); if (b.s === f.all && b.d === f.all) return 'X'; if (!(b.s & ~b.d) && i > 0 && (i === 1 || fr[i - 1].s === f.all)) return '/'; return v ? String(v) : '–';
+  const f = FORMS[form], b = fr[i], v = worth(form, b.d), k = tryAt(fr, i); if (!(b.s & ~b.d) && k < 3) return k === 2 ? '/' : b.s === f.all ? 'X' : String(v); return v ? String(v) : '–';
 }
 /**
  * A scoreboard: { title, sub, cols, rows: [{ name, up, out, cells: [{ marks, sum, on }], total }] }
