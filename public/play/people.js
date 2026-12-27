@@ -97,16 +97,25 @@ export class Cutouts {
     this.alley = alley; this.line = []; this.made = new Map(); this.busy = 0; this.set = studio(new THREE.Scene()); this.cam = new THREE.PerspectiveCamera(16, 1, 10, 900);
     this.copy = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { map: { value: null } }, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D map; varying vec2 u; void main(){ gl_FragColor = texture2D(map, u); }' })); this.flat = new THREE.Scene(); this.flat.add(this.copy); this.eye = new THREE.Camera();
   }
-  /** Ask for a bowler's strip. Made one at a time between frames; `then` gets it when it is ready. */
+  /** Ask for a bowler's strip. Made one at a time, a picture a frame, whenever nobody is bowling; `then` gets it when it is ready. */
   get(recipe, form, skin, dx, then) { const near = Math.abs(dx) < 150, key = JSON.stringify([recipe, FORMS[form].ball.kind, skin.a, skin.b, skin.finish, near, Math.round(dx / 66)]); const m = this.made.get(key); if (m) { m.used = this.alley.time; return then(m); } this.line.push({ key, recipe, form, skin, dx, near, then }); }
-  step(dt) { this.busy -= dt; if (this.busy > 0 || this.wait || !this.line.length) return; const j = this.line.shift(); let m = this.made.get(j.key); if (!m) { m = this.film(j); this.made.set(j.key, m); this.busy = 0.22; if (this.made.size > 30) for (const [k, o] of this.made) if (o.users === 0 && this.alley.time - o.used > 30) { o.target.dispose(); this.made.delete(k); if (this.made.size <= 24) break; } } m.used = this.alley.time; j.then(m); }
-  film({ recipe, form, skin, dx, near }) {
-    const w = near ? 176 : 96, h = near ? 256 : 140, r = this.alley.renderer, opt = { colorSpace: THREE.SRGBColorSpace }, scratch = (this[near ? 'big' : 'small'] ||= new THREE.WebGLRenderTarget(w * COLS, h * ROWS, { ...opt, samples: 4 })), out = new THREE.WebGLRenderTarget(w * COLS, h * ROWS, { ...opt, depthBuffer: false, generateMipmaps: false });
-    const kind = FORMS[form].ball.kind, rec = normalizeRecipe(recipe); Object.assign(rec.gear, { ball: kind === 'ninepin' ? 'duckpin' : kind, ballColor: skin.a, ballColor2: skin.b, finish: skin.finish }); const a = buildAvatar(normalizeRecipe(rec), { pose: 'stand', quality: near ? 0.5 : 0.35 }), k = TALL / 2.86; a.scale.setScalar(k); this.set.add(a); this.set.environment = this.alley.env; this.set.environmentIntensity = 0.8;
-    const yaw = Math.atan2(dx, 250), was = r.getRenderTarget(), color = r.getClearColor(new THREE.Color()).clone(), alpha = r.getClearAlpha(), view = r.getViewport(new THREE.Vector4()), tall = 92, d = tall / 2 / Math.tan((8 * Math.PI) / 180);
-    this.cam.aspect = w / h; this.cam.position.set(-Math.sin(yaw) * d, 40 + d * 0.13, -Math.cos(yaw) * d); this.cam.lookAt(0, 40, 0); this.cam.updateProjectionMatrix(); r.setRenderTarget(scratch); r.setClearColor(0, 0); r.clear(); const auto = r.autoClear; r.autoClear = false;
-    SHOTS.forEach(([clip, t], i) => { posed(a, (u) => { if (clip === 'stand') u.setPose('stand'); else { u.setTime(clip, t); if (clip === 'approach' && t >= LET) u.rig.setBall(null); } }); a.updateMatrixWorld(true); scratch.viewport.set((i % COLS) * w, (ROWS - 1 - Math.floor(i / COLS)) * h, w, h); r.setRenderTarget(scratch); r.render(this.set, this.cam); });
-    scratch.viewport.set(0, 0, w * COLS, h * ROWS); this.copy.material.uniforms.map.value = scratch.texture; r.setRenderTarget(out); r.clear(); r.render(this.flat, this.eye); r.autoClear = auto; r.setRenderTarget(was); r.setClearColor(color, alpha); r.setViewport(view); this.set.remove(a); a.userData.dispose();
+  step(dt) {
+    this.busy -= dt; if (this.wait) return; if (!this.reel) { if (this.busy > 0 || !this.line.length) return; const j = (this.job = this.line.shift()), m = this.made.get(j.key); if (m) { m.used = this.alley.time; return j.then(m); } this.reel = this.film(j); }
+    const { done, value: m } = this.reel.next(); if (!done) return; const j = this.job; this.reel = null; this.busy = 0.1; this.made.set(j.key, m); m.used = this.alley.time; j.then(m);
+    if (this.made.size > 30) for (const [k, o] of this.made) if (o.users === 0 && this.alley.time - o.used > 30) { o.target.dispose(); this.made.delete(k); if (this.made.size <= 24) break; }
+  }
+  /** One bowler's strip. Call next() once a frame: it draws a single picture each time, so nobody feels it. */
+  *film({ recipe, form, skin, dx, near }) {
+    const w = near ? 176 : 96, h = near ? 256 : 140, r = this.alley.renderer, opt = { colorSpace: THREE.SRGBColorSpace }, scratch = (this[near ? 'big' : 'small'] ||= new THREE.WebGLRenderTarget(w * COLS, h * ROWS, { ...opt, samples: 4 }));
+    const kind = FORMS[form].ball.kind, rec = normalizeRecipe(recipe); Object.assign(rec.gear, { ball: kind === 'ninepin' ? 'duckpin' : kind, ballColor: skin.a, ballColor2: skin.b, finish: skin.finish }); const a = buildAvatar(normalizeRecipe(rec), { pose: 'stand', quality: near ? 0.5 : 0.35 }); a.scale.setScalar(TALL / 2.86); yield;
+    const yaw = Math.atan2(dx, 250), tall = 92, d = tall / 2 / Math.tan((8 * Math.PI) / 180), c = this.cam;
+    const draw = (f) => { // everything else uses this renderer between our pictures, so put it back each time
+      const was = r.getRenderTarget(), color = r.getClearColor(new THREE.Color()).clone(), alpha = r.getClearAlpha(), view = r.getViewport(new THREE.Vector4()), auto = r.autoClear; c.aspect = w / h; c.near = 10; c.position.set(-Math.sin(yaw) * d, 40 + d * 0.13, -Math.cos(yaw) * d); c.lookAt(0, 40, 0); c.updateProjectionMatrix(); this.set.environment = this.alley.env; this.set.environmentIntensity = 0.8; this.set.add(a); r.setClearColor(0, 0); r.autoClear = false;
+      f(); this.set.remove(a); r.autoClear = auto; r.setRenderTarget(was); r.setClearColor(color, alpha); r.setViewport(view);
+    };
+    for (const [i, [clip, t]] of SHOTS.entries()) { draw(() => { r.setRenderTarget(scratch); if (!i) { scratch.viewport.set(0, 0, w * COLS, h * ROWS); r.setRenderTarget(scratch); r.clear(); } posed(a, (u) => { if (clip === 'stand') u.setPose('stand'); else { u.setTime(clip, t); if (clip === 'approach' && t >= LET) u.rig.setBall(null); } }); a.updateMatrixWorld(true); scratch.viewport.set((i % COLS) * w, (ROWS - 1 - Math.floor(i / COLS)) * h, w, h); r.setRenderTarget(scratch); r.render(this.set, c); }); yield; }
+    const out = new THREE.WebGLRenderTarget(w * COLS, h * ROWS, { ...opt, depthBuffer: false, generateMipmaps: false }); draw(() => { scratch.viewport.set(0, 0, w * COLS, h * ROWS); this.copy.material.uniforms.map.value = scratch.texture; r.setRenderTarget(out); r.clear(); r.render(this.flat, this.eye); });
+    this.last?.userData.dispose(); this.last = a; // kept until the next one: letting go of the only avatar lets go of its shaders too, and those are slow to make
     return { target: out, map: out.texture, tall, wide: (tall * w) / h, users: 0, used: 0 };
   }
   /** A small picture of someone's face for the menus, drawn by the same renderer. */
@@ -115,7 +124,7 @@ export class Cutouts {
     const c = this.cam; c.aspect = 1; c.near = 0.5; c.position.set(0, y + 0.3, 5.6); c.lookAt(0, y + 0.04, 0); c.updateProjectionMatrix(); r.setRenderTarget(t); r.setClearColor('#26305a', 1); r.clear(); r.render(this.set, c); const px = new Uint8Array(size * size * 4); r.readRenderTargetPixels(t, 0, 0, size, size, px); r.setRenderTarget(was); r.setClearColor(color, alpha); c.near = 10; this.set.remove(a); a.userData.dispose();
     const cv = Object.assign(document.createElement('canvas'), { width: size, height: size }), x = cv.getContext('2d'), im = x.createImageData(size, size); for (let j = 0; j < size; j++) im.data.set(px.subarray((size - 1 - j) * size * 4, (size - j) * size * 4), j * size * 4); x.putImageData(im, 0, 0); const url = cv.toDataURL('image/jpeg', 0.88); this.faces.set(key, url); return url;
   }
-  dispose() { this.made.forEach((m) => m.target.dispose()); this.big?.dispose(); this.small?.dispose(); this.tiny?.dispose(); }
+  dispose() { this.made.forEach((m) => m.target.dispose()); this.last?.userData.dispose(); this.big?.dispose(); this.small?.dispose(); this.tiny?.dispose(); }
 }
 
 const SHADE = { v: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', f: `uniform sampler2D map; uniform float a, b, k, dim; varying vec2 u; vec4 at(float i){ return texture2D(map, vec2((mod(i, 8.) + u.x) / 8., (1. - floor(i / 8.) + u.y) / 2.)); }
