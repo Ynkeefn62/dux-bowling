@@ -7,7 +7,8 @@ import { landing } from './sim.js';
 import { REACH } from './throws.js';
 
 const bell = (r) => (r() + r() + r() + r() - 2) * 1.05; // roughly a normal spread
-export const SKILLS = { easy: { name: 'Easygoing', miss: 5.4, pace: 0.38 }, good: { name: 'League night', miss: 2.9, pace: 0.55 }, pro: { name: 'Sharpshooter', miss: 1.35, pace: 0.62 } };
+export const SKILLS = { easy: { name: 'Easygoing', miss: 8.5, pace: 0.36 }, good: { name: 'League night', miss: 3.3, pace: 0.55 }, pro: { name: 'Sharpshooter', miss: 1.5, pace: 0.62 } };
+const HARDER = { duckpin: 1.1, rbduck: 1.15, candlepin: 0.9, fivepin: 2.5, ninepin: 1.15 }; // how much wider they miss, so their averages come out like a real league sheet
 export const HOUSE = ['Gus', 'Marge', 'Dot', 'Earl', 'Peg', 'Lou', 'Rosie', 'Hank', 'Fern', 'Otis', 'Vi', 'Sal', 'Bea', 'Walt', 'Nell', 'Ray', 'Ida', 'Chet', 'June', 'Moe', 'Trudy', 'Art', 'Wanda', 'Biff'];
 
 /** Where to send the ball for these pins: at the front one, a little to the side that sweeps the rest. */
@@ -19,7 +20,7 @@ export function target(form, set) {
 /** A throw at those pins, with a human wobble. */
 export function botThrow(form, set, skill, rand = Math.random) {
   const f = FORMS[form], s = SKILLS[skill] || SKILLS.good, share = Math.min(1, Math.max(0.12, s.pace + bell(rand) * 0.09)), ball = { x: 0, angle: 0, speed: f.speed[0] + (f.speed[1] - f.speed[0]) * share, side: set === f.all && skill !== 'easy' ? -0.35 + bell(rand) * 0.06 : 0 };
-  const want = target(form, set) + bell(rand) * s.miss; ball.x = Math.max(-14, Math.min(14, want * -0.35 + (ball.side ? 5 : 0))); let a = 0; for (let i = 0; i < 4; i++) { a += (want - landing(form, { ...ball, angle: a })) / 716; } ball.angle = Math.max(-REACH, Math.min(REACH, a)); return ball;
+  const want = target(form, set) + bell(rand) * s.miss * (HARDER[form] || 1); ball.x = Math.max(-14, Math.min(14, want * -0.35 + (ball.side ? 5 : 0))); let a = 0; for (let i = 0; i < 4; i++) { a += (want - landing(form, { ...ball, angle: a })) / 716; } ball.angle = Math.max(-REACH, Math.min(REACH, a)); return ball;
 }
 /** Which pins a ball would leave, near enough, for a lane across the room. */
 export function guess(form, set, ball, rand = Math.random) {

@@ -133,7 +133,18 @@ the files. The avatars come from the avatar kit in `public/avatar/`.
 - **Rules** are in `rules.js`, tested by `node scripts/play/rules.test.mjs`. A game is its settings plus a list of balls, and
   replaying the list always gives the same score. That is how phones, TVs and the server agree.
 - **Physics** (`sim.js`) runs real pin shapes and weights through Rapier. The same throw gives the same result on every device, so
-  only the throw is sent, never the picture.
+  only the throw is sent, never the picture. Pins stay asleep until something touches them, a pin that rocks can only rock less, and
+  a roll isn't over until every pin is standing straight or down flat. `node scripts/play/pins.test.mjs` checks all of that in every
+  form of bowling, so run it after touching anything in there.
+- **After each ball** the camera cuts to the screen over the lane and the cartoon on it fills the picture, while the machine clears the
+  deck underneath. `show.js` picks the cartoon and does the cutting, `scenes.js` has the cartoons, and `toons.js` is the drawing kit:
+  letters, pins with faces, balls, ducks. Everything is drawn in code, so there are no videos to download and every form of bowling
+  gets its own pins. A cartoon is a function of time and what happened, so it can be skipped or shown as one still for people who asked
+  for less motion. To add one: write it in `scenes.js`, list it in `SCENES`, and give it a turn in `cue()` in `show.js`.
+  `node scripts/play/show.test.mjs` plays thousands of balls and makes sure every one has words, a cartoon and sounds that exist.
+  Whoever opened the lane can turn it down in the menu: every ball, big moments, or off.
+  The bowler always appears as their whole avatar, on their own two feet. Please keep it that way: no photos, and no faces put onto the
+  pins, ducks or other characters.
 - **Controls** are in `controls.js`, with the math in `throws.js` (`node scripts/play/throws.test.mjs`). Swinging uses the phone's rotation
   sensor and the moment the thumb lifts. Please keep it that way: don't read the acceleration sensors, and don't make the on-screen
   bowler copy the phone's movement.
