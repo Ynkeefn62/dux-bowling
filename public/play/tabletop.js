@@ -87,7 +87,7 @@ export class Tabletop {
 
   /* ---- things that move */
   /** Words that drift up and fade. */
-  float(text, x, y, col = P.cream) { const s = this.wide ? 34 : 25; this.bits.push({ t: 0, len: 1.35, draw: (c, u) => { c.globalAlpha = Math.min(1, u * 8, (1 - u) * 3); c.font = `${s}px ${SOLID}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = s * 0.3; c.strokeStyle = INK; const Y = y - E.out(u) * s * 1.7; c.strokeText(text, x, Y); c.fillStyle = col; c.fillText(text, x, Y); c.globalAlpha = 1; } }); }
+  float(text, x, y, col = P.cream) { const s = this.wide ? 34 : 25; this.bits.push({ t: 0, len: 1.35, draw: (c, u) => { c.globalAlpha = Math.min(1, u * 8, (1 - u) * 3); c.font = `${s}px ${SOLID}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = s * 0.3; c.strokeStyle = INK; const Y = y - E.out(u) * s * 1.7, half = c.measureText(text).width / 2 + s * 0.3, b = this.box, X = Math.max(b.x + half, Math.min(b.x + b.w - half, x)); c.strokeText(text, X, Y); c.fillStyle = col; c.fillText(text, X, Y); c.globalAlpha = 1; } }); }
   /** Little pictures flying from one spot to another. Resolves when the last one lands. */
   fly(name, [x0, y0], [x1, y1], n = 1) { const s = this.wide ? 34 : 27, len = 0.5, gap = 0.06; sound.fx('pop'); for (let i = 0; i < n; i++) this.bits.push({ t: -i * gap, len, draw: (c, u) => { if (u < 0) return; const v = E.io(u), bow = Math.sin(v * Math.PI) * (40 + i * 7) * (i % 2 ? 1 : -1); art(c, name, x0 + (x1 - x0) * v + bow * 0.5, y0 + (y1 - y0) * v - Math.sin(v * Math.PI) * 34, s * (0.7 + 0.3 * Math.sin(v * Math.PI))); } }); return this.rest(len + gap * n); }
   /** A player's stand-up, feet at x, y. */
