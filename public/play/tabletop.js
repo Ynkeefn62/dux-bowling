@@ -29,7 +29,7 @@ export class Tabletop {
   /** Nothing of the lane shows, so nobody needs to draw it. */
   get solid() { return this.on && !this.edge && !this.lane; }
   start(state) {
-    this.clear(); const app = this.app; this.seats = app.game.players; this.letters = this.seats.map((p) => (Array.from(p.name)[0] || '?').toUpperCase()); this.v = structuredClone(state.g); this.view = new (state.mode === 'trip' ? Road : Town)(this); this.el.className = `board ${state.mode}`; this.figs = []; this.bugged = {}; this.refused = '';
+    this.clear(); const app = this.app; this.seats = app.game.players; this.letters = this.seats.map((p) => (Array.from(p.name)[0] || '?').toUpperCase()); this.v = structuredClone(state.g); this.view = new (state.mode === 'trip' ? Road : Town)(this); this.el.className = `tabletop ${state.mode}`; this.figs = []; this.bugged = {}; this.refused = '';
     const run = app.run; this.seats.forEach((p, k) => app.after(0.05 + k * 0.1, () => { if (app.run === run) { this.figs[k] = app.house.cut.figure(p.look); this.idle = 9; } })); this.seat(); this.note(this.view.how.title, ''); this.size();
   }
   stop() { this.clear(); this.view = null; this.el.hidden = this.tape.hidden = this.pop.hidden = true; this.el.style.clipPath = ''; }

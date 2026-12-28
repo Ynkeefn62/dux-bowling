@@ -148,6 +148,8 @@ the files. The avatars come from the avatar kit in `public/avatar/`.
   names in it, and `app/play/score` plays them back through the rules, so the page always adds up. The picture that shows up when a
   link is posted is drawn by `opengraph-image.tsx` from the files in `assets/score` and `public/play/art/score-*.png`.
   `node scripts/play/score.test.mjs` sends thousands of games through a link and back.
+- **Names.** The game sits on the site's own pages, so a class name that `globals.css` styles by itself reaches into the game, and an event
+  in a board game's rules is acted out by the method with the same name. `node scripts/play/names.test.mjs` catches a clash in either.
 - **Physics** (`sim.js`) runs real pin shapes and weights through Rapier. The same throw gives the same result on every device, so
   only the throw is sent, never the picture. Pins stay asleep until something touches them, a pin that rocks can only rock less, and
   a roll isn't over until every pin is standing straight or down flat. `node scripts/play/pins.test.mjs` checks all of that in every

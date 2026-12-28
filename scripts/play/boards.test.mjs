@@ -1,5 +1,4 @@
 // The two board games: whole games by house players, nonsense moves, and replays. node scripts/play/boards.test.mjs
-import { readFileSync } from 'node:fs';
 import { FORMS, FORM_KEYS, count } from '../../public/play/forms.js';
 import { MODES, ball, ballNow, board, cleanMove, fits, move, newGame, replay, scoreOf } from '../../public/play/rules.js';
 import * as trip from '../../public/play/trip.js';
@@ -36,10 +35,6 @@ for (let k = 0; k < 420; k++) {
   const again = replay(cfg, JSON.parse(JSON.stringify(log))); ok('the same list gives the same game', JSON.stringify(again.state), JSON.stringify(s)); const b = board(s); ok('scoreboard', [b.rows.length, b.rows.filter((x) => x.won).length, typeof b.sub], [cfg.players.length, s.winners.length, 'string']);
   if (mode === 'ville') { const top = Math.max(...cfg.players.map((_, i) => scoreOf(s, i))); ok('the winner has the pins', s.winners.every((w) => scoreOf(s, w) === top)); } else ok('the winner is worth most', s.winners.every((w) => scoreOf(s, w) === Math.max(...cfg.players.map((_, i) => (s.g.out[i] ? -1 : scoreOf(s, i))))));
 }
-
-/* the screens act out what the rules say happened, by name: every event has one method of its own, and nothing else answers to that name */
-{ const read = (f) => readFileSync(new URL(`../../public/play/${f}.js`, import.meta.url), 'utf8'); for (const [rules, screen] of [['trip', 'road'], ['ville', 'town']]) { const src = read(screen); for (const e of new Set([...read(rules).matchAll(/say\('(\w+)'/g)].map((m) => m[1]))) { if (e === 'end') continue; const hits = [...src.matchAll(new RegExp(`^  (?:async |get )?${e}\\(([^)]*)\\)`, 'gm'))].map((m) => m[1]); ok(`${screen}.js acts out "${e}", once`, [hits.length, hits.every((x) => !x || x.startsWith('{'))], [1, true]); } }
-  for (const f of ['road', 'town', 'tabletop', 'main', 'show', 'house', 'people', 'alley', 'table', 'controls']) for (const [, name, body] of read(f).matchAll(/^(?:export )?class (\w+)[^\n]*\{\n([\s\S]*?)\n\}/gm)) { const seen = new Map(); for (const m of body.matchAll(/^  (?:async |static )?([\w$]+)\([^\n]*\) \{/gm)) seen.set(m[1], (seen.get(m[1]) || 0) + 1); ok(`${name} defines each method once`, [seen.size > 3, [...seen].filter(([, n]) => n > 1).map(([k]) => k)], [true, []]); } }
 
 /* a few rules worth pinning down by hand */
 { let s = newGame({ form: 'duckpin', mode: 'trip', seed: 11, turns: 15, players: people(2) }); const down = (k) => { const pins = []; for (let i = 0; i < 10; i++) if ((s.set >> i) & 1) pins.push(i); return pins.slice(k).reduce((m, i) => m | (1 << i), 0); }; ok('later drivers get a head start', s.g.cash, [650, 730]);
