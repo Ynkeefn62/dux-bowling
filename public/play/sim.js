@@ -6,7 +6,7 @@
  * Only + - * / and Math.sqrt are used outside the physics engine, because those give identical results in every browser.
  * Units: inches, pounds, seconds. z is 0 at the head pin; the foul line is at +720 (60 ft).
  */
-import { FORMS, LANE, MPH, has } from './forms.js';
+import { FORMS, LANE, MPH, count, has } from './forms.js';
 
 export const HZ = 60; // recorded frames a second
 const SUB = 5, DT = 1 / (HZ * SUB), G = 386.09, HAND = 34; // the ball becomes a physics body this far in front of the head pin
@@ -204,11 +204,12 @@ const flat = (rec, stride) => { const out = new Float32Array(rec.length * stride
  *   set   bits of the pins standing on their spots
  *   ball  { x inches from center at the foul line, angle as a slope (+ is right), speed mph, side -1 hook left .. 1 hook right }
  *   wood  candlepin only: where each pin is now, [pin, x, y, z, qx, qy, qz, qw], for pins that moved or fell and stayed
- *   clear true on the last ball at a rack: the sweep then takes the standing pins too
+ *   clear true on the last ball at a rack: the sweep then takes the standing pins too. A number does that only if this many or fewer are left
  * Returns { frames, stride, count, hz, standing, wood, gutter, hitAt, hits, first, sweep }.
  *   sweep: { frames, count, from }, the fallen pins being pushed into the pit afterwards by a bar that starts at z = from
  *   frames: ball then every pin, 7 numbers each (x y z, qx qy qz qw). A pin that is not on the lane sits at y = -999.
  */
+const clears = (c, standing) => c === true || (Number.isInteger(c) && count(standing) <= c);
 export function roll(R, input) {
   const form = input.form, f = FORMS[form], n = f.n, b = input.ball;
   const ball = { x: round(b.x), angle: round(b.angle, 1e6), speed: round(b.speed), side: round(b.side) };
@@ -230,7 +231,7 @@ export function roll(R, input) {
   if (gutter) {
     let [x, y, z, , vz, wx] = last; vz = Math.min(vz, -60);
     for (let k = 0; k < 110; k++) { for (let s = 0; s < SUB; s++) { z += vz * DT; turn(wx, 0, DT); } if (z < -f.deckBack) { y -= 2.2; vz *= 0.9; } const row = idle.slice(); put(row, 0, [x, y, z], bq); rec.push(row); if (y < -30) break; }
-    let sweep = null; if (input.clear && start.some(Boolean)) { const w = deckWorld(R, form), pins = stand(R, w, form, start); sweep = sweepUp(R, w, form, pins, 0, stride); w.free(); }
+    let sweep = null; if (clears(input.clear, standingNow(start, input.set, wood, f)) && start.some(Boolean)) { const w = deckWorld(R, form), pins = stand(R, w, form, start); sweep = sweepUp(R, w, form, pins, 0, stride); w.free(); }
     return done(rec, stride, { sweep, standing: standingNow(start, input.set, wood, f), wood: input.wood || [], gutter: true, hits: [{ t: (path.findIndex((s) => Math.abs(s[0]) > LANE.half) || 0) * DT, k: 'gutter', p: 0.6 }], hitAt: null, first: null });
   }
 
@@ -261,7 +262,7 @@ export function roll(R, input) {
     const p = b1.translation(), q = b1.rotation(), up = upright(q) > 0.998 && p.y > -0.4 && p.y < 0.4 && Math.abs(p.x) < LANE.half + 1.2;
     if (up) standing |= 1 << i; if (f.wood && p.y > -5 && p.z > -f.deckBack - 2 && p.z < 24) left.push([i, round(p.x, 1e3), round(p.y, 1e3), round(p.z, 1e3), round(q.x), round(q.y), round(q.z), round(q.w)]);
   }
-  const sweep = sweepUp(R, w, form, pins, input.clear ? 0 : standing, stride); w.free();
+  const sweep = sweepUp(R, w, form, pins, clears(input.clear, standing) ? 0 : standing, stride); w.free();
   return done(rec, stride, { standing, wood: left, gutter: false, hits, hitAt, first, sweep });
 }
 /** Wood that is lying down never counts as standing. */

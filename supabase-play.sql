@@ -19,8 +19,8 @@ create table if not exists public.dux_play_games (
   user_id   uuid not null references auth.users (id) on delete cascade,
   game_id   text not null check (char_length(game_id) between 4 and 24),
   form      text not null check (form in ('tenpin', 'duckpin', 'rbduck', 'candlepin', 'fivepin', 'ninepin', 'texas9')),
-  mode      text not null check (mode in ('standard', 'practice', 'hunt', 'spare', 'derby', 'golf')),
-  length    int not null default 10,                      -- frames, or holes in golf
+  mode      text not null check (mode in ('standard', 'practice', 'hunt', 'spare', 'derby', 'golf', 'notap', 'trip', 'ville')),
+  length    int not null default 10,                      -- frames; holes in golf; pins that count as all ten in no tap; turns on a Road Trip (0: last one driving); pins to win Duxville
   bowlers   int not null default 1 check (bowlers between 1 and 6),
   score     int not null,
   strikes   int not null default 0,
@@ -31,6 +31,9 @@ create table if not exists public.dux_play_games (
   played_at timestamptz not null default now(),
   primary key (user_id, game_id)
 );
+-- Games added since the table was first made (December 28, 2026: notap, trip and ville). A table that already exists keeps its old list, so set it again.
+alter table public.dux_play_games drop constraint if exists dux_play_games_mode_check;
+alter table public.dux_play_games add constraint dux_play_games_mode_check check (mode in ('standard', 'practice', 'hunt', 'spare', 'derby', 'golf', 'notap', 'trip', 'ville'));
 create index if not exists dux_play_games_recent on public.dux_play_games (user_id, played_at desc);
 create index if not exists dux_play_games_best on public.dux_play_games (form, mode, length, score desc);
 

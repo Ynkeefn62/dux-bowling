@@ -11,7 +11,7 @@
  */
 import { Channel, DEV, newCode, readCode } from './net.js';
 import { FORMS } from './forms.js';
-import { MAX_PLAYERS, MODES } from './rules.js';
+import { MAX_PLAYERS, MODES, cleanMove, fits } from './rules.js';
 import { sane } from './throws.js';
 import { normalizeRecipe } from '../avatar/registry.js';
 
@@ -21,8 +21,8 @@ export const cleanBall = (b) => ({ id: line(b?.id, 24), finish: ['swirl', 'solid
 export const cleanSeat = (s) => ({ id: line(s?.id, 24) || Math.random().toString(36).slice(2, 10), dev: line(s?.dev, 12), name: line(s?.name, 16) || 'Bowler', look: normalizeRecipe(s?.look || {}), ball: cleanBall(s?.ball), nick: int(s?.nick, 0, 63, 0), ...(['easy', 'good', 'pro'].includes(s?.bot) ? { bot: s.bot } : {}) });
 /** When the screen over the lane plays a cartoon: after every ball, for big moments, or never. Everyone at a lane sees the same thing, so they stay in step. */
 export const SCREENS = ['all', 'big', 'off'];
-const cleanSetup = (t) => ({ form: FORMS[t?.form] ? t.form : 'duckpin', mode: MODES[t?.mode] ? t.mode : 'standard', frames: t?.frames === 5 ? 5 : 10, holes: t?.holes === 18 ? 18 : 9, bumpers: !!t?.bumpers, screen: SCREENS.includes(t?.screen) ? t.screen : 'all', lane: int(t?.lane, 0, 11, -1), house: int(t?.house, 0, 99, 0) });
-const cleanEntry = (form, e) => (e && Number.isInteger(e.pick) ? { pick: e.pick & FORMS[form].all } : { ball: sane(form, e?.ball), st: int(e?.st, 0, 1023, 0) & FORMS[form].all, ...(e?.g ? { g: 1 } : {}) });
+const cleanSetup = (t) => { const form = FORMS[t?.form] ? t.form : 'duckpin'; return { form, mode: MODES[t?.mode] && fits(form, t.mode) ? t.mode : 'standard', frames: t?.frames === 5 ? 5 : 10, holes: t?.holes === 18 ? 18 : 9, tap: [7, 8, 9].includes(t?.tap) ? t.tap : 9, turns: [0, 15, 25].includes(t?.turns) ? t.turns : 15, goal: t?.goal === 7 ? 7 : 10, bumpers: !!t?.bumpers, screen: SCREENS.includes(t?.screen) ? t.screen : 'all', lane: int(t?.lane, 0, 11, -1), house: int(t?.house, 0, 99, 0) }; };
+const cleanEntry = (form, e) => (cleanMove(e?.do) ? { do: cleanMove(e.do) } : e && Number.isInteger(e.pick) ? { pick: e.pick & FORMS[form].all } : { ball: sane(form, e?.ball), st: int(e?.st, 0, 1023, 0) & FORMS[form].all, ...(e?.g ? { g: 1 } : {}) });
 export const cleanGame = (g) => { if (!g || typeof g !== 'object') return null; const c = cleanSetup(g), players = (Array.isArray(g.players) ? g.players : []).slice(0, MAX_PLAYERS).map(cleanSeat); return players.length ? { id: line(g.id, 24), seed: int(g.seed, 0, 4294967295, 1), ...c, players, log: (Array.isArray(g.log) ? g.log : []).slice(0, 1200).map((e) => cleanEntry(c.form, e)) } : null; };
 
 const alike = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -97,9 +97,9 @@ export class Table {
   sit(seat) { const s = cleanSeat({ ...seat, dev: seat.dev || DEV }); if (!this.captain) return this.ch?.say({ t: 'sit', me: this.me, seat: s }); const i = this.seats.findIndex((x) => x.id === s.id); if (i >= 0) this.seats[i] = s; else if (this.seats.length < MAX_PLAYERS) this.seats.push(s); else return s.dev === DEV ? this.on.live?.({ t: 'full' }) : this.ch?.say({ t: 'full', to: s.dev }); this.push(); this.on.setup?.(); }
   leave(id) { if (!this.captain) return this.ch?.say({ t: 'up', id }); this.seats = this.seats.filter((s) => s.id !== id); this.push(); this.on.setup?.(); }
   kick(dev) { if (!this.captain || dev === DEV) return; this.kicked.add(dev); this.seats = this.seats.filter((s) => s.dev !== dev); this.ch?.say({ t: 'out', dev }); this.push(); this.gather(); this.on.setup?.(); }
-  start() { if (!this.captain) return this.ch?.say({ t: 'ask', go: 1 }); const solo = MODES[this.setup.mode].solo, players = solo ? this.seats.slice(0, 1) : this.seats; if (!players.length) return; this.game = cleanGame({ ...this.setup, id: Math.random().toString(36).slice(2, 12), seed: crypto.getRandomValues(new Uint32Array(1))[0], players, log: [] }); this.push(); this.on.start?.(); }
+  start() { if (!this.captain) return this.ch?.say({ t: 'ask', go: 1 }); const m = MODES[this.setup.mode], players = this.seats.slice(0, m.solo ? 1 : m.max || MAX_PLAYERS); if (!players.length) return; this.game = cleanGame({ ...this.setup, id: Math.random().toString(36).slice(2, 12), seed: crypto.getRandomValues(new Uint32Array(1))[0], players, log: [] }); this.push(); this.on.start?.(); }
   end() { if (!this.captain) return; this.game = null; this.push(); this.on.setup?.(); }
-  /** Add a ball or a called rack. Only the phone whose turn it is tells the others; quiet is for writing down what we saw happen. */
+  /** Add a ball, a called rack or a decision. Only the phone whose turn it is tells the others; quiet is for writing down what we saw happen. */
   add(e, quiet) { const i = this.game.log.length; this.game.log.push(cleanEntry(this.game.form, e)); if (!quiet) this.ch?.say({ t: 'add', g: this.game.id, i, e }); return i; }
   /** Send balls again from number n on, for someone who missed them. */
   again(n) { const g = this.game; for (let i = n; g && i < Math.min(g.log.length, n + 12); i++) this.ch?.say({ t: 'add', g: g.id, i, e: g.log[i] }); }
@@ -122,7 +122,7 @@ export class Table {
     else if (m.t === 'out' && from === this.boss && m.dev === DEV) { this.close(); this.on.kicked?.(); }
     else if (m.t === 'at') { if (this.game && m.g === this.game.id && Number.isInteger(m.n) && m.n >= 0) this.again(m.n); }
     else if (m.t === 'add') { if (!this.game || m.g !== this.game.id) return this.hello(); if (!Number.isInteger(m.i) || m.i < 0) return; const n = this.game.log.length, e = cleanEntry(this.game.form, m.e); if (m.i > n) return this.hello(); if (m.i < n) { if (!alike(e, this.game.log[m.i])) { if (this.captain) this.push(); else this.hello(); } return; } this.game.log.push(e); this.on.entry?.(); }
-    else if (['aim', 'wind', 'throw', 'back'].includes(m.t)) this.on.live?.(m, from);
+    else if (['aim', 'wind', 'throw', 'back', 'skip', 'offer', 'answer'].includes(m.t)) this.on.live?.(m, from);
   }
   /** Someone says how things are. */
   learn(m, from) {

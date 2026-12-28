@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description: 'What Dux Bowling collects, why, and how to have it removed.',
 };
 
-const UPDATED = 'December 24, 2026';
+const UPDATED = 'December 28, 2026';
 
 export default function PrivacyPage() {
   return (
@@ -91,6 +91,12 @@ export default function PrivacyPage() {
           <p>
             All of that travels through a live connection run by Supabase, which sees your network address the way any website does.
             None of it is stored.
+          </p>
+          <p>
+            <b>Sharing a score.</b> The Share button draws a picture on your own device: your score, your bowler and, unless you untick
+            it, the name you typed. It goes only where you send it. The link that comes with it holds the game and which pins
+            fell. It doesn&apos;t hold your name or your bowler, and anyone who has it can open it. The buttons for other sites are plain
+            links. Nothing from those sites runs on ours, and once you post there, their rules apply.
           </p>
           <p>
             <b>Signs on the walls.</b> Like any alley, ours has signs. They are all ours for now, and some may be from sponsors starting in
