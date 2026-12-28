@@ -37,7 +37,7 @@ class House {
   /* ---- house bowlers */
   seatBots(i) {
     const form = one(FORM_KEYS), kind = one(['standard', 'standard', 'standard', 'notap', 'golf', 'derby', 'hunt']), mode = fits(form, kind) ? kind : 'standard', n = mode === 'derby' || mode === 'hunt' ? 1 : one([1, 2, 2]), ids = Object.keys(STARTERS), names = []; while (names.length < n) { const x = one(HOUSE); if (!names.includes(x)) names.push(x); }
-    const l = { bot: true, form, mode, names, looks: names.map(() => starterRecipe(one(ids))), balls: names.map(() => ({ a: one(COLORS), b: one(COLORS), finish: one(['swirl', 'solid', 'sparkle', 'marble']) })), skill: one(['easy', 'good', 'good', 'pro']), st: newGame({ form, mode, seed: (Math.random() * 1e9) | 0, players: names.map((x) => ({ name: x })), frames: 10, holes: 9 }), wait: rnd(0.4, 7), ex: new Extra(this.alley, this.cut, i) };
+    const l = { bot: true, form, mode, names, looks: names.map(() => starterRecipe(ids.splice((Math.random() * ids.length) | 0, 1)[0])), balls: names.map(() => ({ a: one(COLORS), b: one(COLORS), finish: one(['swirl', 'solid', 'sparkle', 'marble']) })), skill: one(['easy', 'good', 'good', 'pro']), st: newGame({ form, mode, seed: (Math.random() * 1e9) | 0, players: names.map((x) => ({ name: x })), frames: 10, holes: 9 }), wait: rnd(0.4, 7), ex: new Extra(this.alley, this.cut, i) };
     for (let k = 0, m = (Math.random() * 40) | 0; k < m && l.st.phase === 'bowl'; k++) l.st = this.guessBall(l).state; if (l.st.phase !== 'bowl') l.st = newGame({ form, mode, seed: 7, players: names.map((x) => ({ name: x })) }); // most lanes are already mid-game when you walk in
     this.lanes[i] = l; const lane = this.alley.lanes[i]; lane.setForm(form); lane.rack(l.st.set); this.dress(i); this.screen(i);
   }

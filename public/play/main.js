@@ -36,7 +36,7 @@ import { and, says, some, whose } from './words.js';
 import { pic } from './boardart.js';
 import * as S from './sheets.js';
 import { readPreset } from './scorecode.js';
-import { STARTERS, starterRecipe } from '../avatar/registry.js';
+import { STARTERS, normalizeRecipe, starterRecipe } from '../avatar/registry.js';
 
 const FACTS = { tenpin: 'Big ball, two tries a frame', duckpin: 'Short pins, small ball, three tries', rbduck: 'A rubber ring makes the pins bounce', candlepin: 'Fallen pins stay where they land', fivepin: 'Five pins, worth 2 to 5 points', ninepin: 'Nine pins in a diamond, every pin counts', texas9: 'Leave only the red king for 12' };
 const any = (a) => a[(Math.random() * a.length) | 0], first = (s) => (s || '').trim().split(/\s+/)[0];
@@ -113,7 +113,8 @@ export class App {
   seatInfo(x) { const s = S.sheet(this, { title: x.name, body: h('p', { class: 'lead' }, x.bot ? `House bowler. ${SKILLS[x.bot].name}.` : 'Bowling on their own phone.'), foot: this.table.captain ? h('button', { class: 'bt', type: 'button', onclick: () => { s.shut(); this.table.leave(x.id); } }, 'Take off the lane') : null }); }
   /** Swing the camera down to the pins you just picked. */
   show(form) { const L = this.alley.lane; L.setForm(form); L.rack(L.f.all); this.alley.look('pins', { k: 2.2 }); if (this.peek) this.peek.t = 1e9; this.peek = this.after(2.6, () => { if (this.phase === 'home' && !this.big) this.alley.look('house', { k: 1.3 }); }); }
-  addBot(skill) { const used = this.table.seats.map((s) => s.name), name = any(HOUSE.filter((n) => !used.includes(n))), own = ['harbor', 'clover', 'cream', 'comet'].filter((b) => b !== this.prefs.ball); this.table.sit({ name, bot: skill, look: starterRecipe(any(Object.keys(STARTERS))), ball: ballById(any(own)), nick: (Math.random() * NICKS.length) | 0 }); }
+  /** A house bowler, with a look nobody else at the table has: on a board, two of the same would be hard to tell apart. */
+  addBot(skill) { const same = (r) => JSON.stringify(normalizeRecipe(r)), worn = this.table.seats.map((s) => same(s.look)), looks = Object.keys(STARTERS).map(starterRecipe).filter((r) => !worn.includes(same(r))), used = this.table.seats.map((s) => s.name), name = any(HOUSE.filter((n) => !used.includes(n))), own = ['harbor', 'clover', 'cream', 'comet'].filter((b) => b !== this.prefs.ball); this.table.sit({ name, bot: skill, look: any(looks), ball: ballById(any(own)), nick: (Math.random() * NICKS.length) | 0 }); }
   /** How many house bowlers this game needs before it can start. A board game is more fun with three. */
   short(n) { const m = MODES[this.table.setup.mode]; return (m.min || 1) > n ? (m.board ? 3 : m.min) - n : 0; }
   go() { sound.wake(); sound.tap(); for (let n = this.short(this.table.seats.length); n > 0; n--) this.addBot('good'); this.table.start(); }
