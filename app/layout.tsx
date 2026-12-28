@@ -3,7 +3,8 @@ import './globals.css';
 import Nav from './components/Nav';
 import Footer from './components/Footer';
 
-const SITE = process.env.SITE_URL || 'https://duxbowling.com';
+// The address the site answers at. duxbowling.com forwards here, so naming that one would send Facebook and Google around in a circle.
+const SITE = process.env.SITE_URL || 'https://www.duxbowling.com';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
