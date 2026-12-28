@@ -13,7 +13,8 @@ Dux Stripe fonts and the same navy / cream / orange palette.
 | `/alleys`  | The operator questionnaire. Emails Andrew and stores to Supabase. |
 | `/bowlers` | Bowler interest signup plus the public board of who has signed up. |
 | `/build`   | The bowler creator, full screen. Build first; the account comes when they press Save. `?edit=<id>` opens a saved bowler. |
-| `/play`    | Dux Lanes, the bowling game: seven forms, five mini games, twelve lanes, friends by link. `?lane=<code>` joins a lane. |
+| `/play`    | Dux Lanes, the bowling game: seven forms, eight mini games, twelve lanes, friends by link. `?lane=<code>` joins a lane, `?game=duckpin.notap.8` opens with a game picked. |
+| `/play/score/<code>` | A score somebody shared: the number, the score sheet and a button to beat it. The code is the whole score; nothing is looked up. |
 | `/tv`      | The same alley for a big screen. Shows a code; phones that scan it become the balls. |
 | `/advertise` | What a sponsor gets, and an email button. Spots open in 2027. |
 | `/account` | My bowler: the bowler live on the lane, every bowler on the account, board switch, home alley, sign out, delete account. Signed out, it is the sign-in page. |
@@ -132,6 +133,23 @@ the files. The avatars come from the avatar kit in `public/avatar/`.
 
 - **Rules** are in `rules.js`, tested by `node scripts/play/rules.test.mjs`. A game is its settings plus a list of balls, and
   replaying the list always gives the same score. That is how phones, TVs and the server agree.
+- **No tap** is in `rules.js` too. Knock down at least 7, 8 or 9 (your pick) with the first ball and it counts as all ten, a strike; get
+  there by the second and it's a spare. Only real strikes go on your record. It needs ten pins, so five-pin, nine-pin and Texas
+  nine-pin don't have it.
+- **Board games.** In Road Trip (`trip.js`) and Duxville (`ville.js`) you bowl instead of rolling dice: six pins, picked at random, are
+  set, and you move or make goods by how many fall. Duxville takes two balls, each at six new pins. If nothing falls, you bowl again at
+  the same pins or take a random number from 1 to 6. Five-pin hasn't got six pins, so it sits these two out. The two rule files know nothing about screens: they take a move or a count and
+  say what happened. `tabletop.js` runs the board on screen, `road.js` and `town.js` are the two games' boards, buttons and trades,
+  `boardart.js` draws every tile and token, and `luck.js` is the shuffling, which comes out the same on every device.
+  `node scripts/play/boards.test.mjs` plays hundreds of whole games with bowlers of all kinds, legal moves and silly ones. Names,
+  maps, places, prices and art are all our own. Please keep it that way.
+- **Sharing.** `share.js` draws a picture of a score on the player's own device and hands it to the phone's share menu, or opens a plain
+  link to Facebook, X or Threads. No scripts from any of them. `scorecode.js` packs the game and the pins into a short link with no
+  names in it, and `app/play/score` plays them back through the rules, so the page always adds up. The picture that shows up when a
+  link is posted is drawn by `opengraph-image.tsx` from the files in `assets/score` and `public/play/art/score-*.png`.
+  `node scripts/play/score.test.mjs` sends thousands of games through a link and back.
+- **Names.** The game sits on the site's own pages, so a class name that `globals.css` styles by itself reaches into the game, and an event
+  in a board game's rules is acted out by the method with the same name. `node scripts/play/names.test.mjs` catches a clash in either.
 - **Physics** (`sim.js`) runs real pin shapes and weights through Rapier. The same throw gives the same result on every device, so
   only the throw is sent, never the picture. Pins stay asleep until something touches them, a pin that rocks can only rock less, and
   a roll isn't over until every pin is standing straight or down flat. `node scripts/play/pins.test.mjs` checks all of that in every
@@ -196,7 +214,7 @@ npm install
 npm run dev        # http://localhost:3000
 npm run build      # production build
 npm run typecheck  # tsc --noEmit
-npm test           # the game's rules, throws and awards
+npm test           # the game: rules, throws, awards, board games, score links, cartoons and pins
 ```
 
 ## Deploying

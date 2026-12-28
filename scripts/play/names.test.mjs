@@ -1,0 +1,15 @@
+// node scripts/play/names.test.mjs: names that must not run into each other. All three of these have happened, and none of them shows up as an error.
+import { readFileSync, readdirSync } from 'node:fs';
+let bad = 0, n = 0; const ok = (name, got, want) => { n++; const a = JSON.stringify(got), b = JSON.stringify(want); if (a !== b) { bad++; console.log('FAIL', name, '\n  got ', a.slice(0, 600), '\n  want', b); } };
+const at = (f) => new URL(`../../${f}`, import.meta.url), read = (f) => readFileSync(at(f), 'utf8'), play = (f) => read(`public/play/${f}.js`), files = readdirSync(at('public/play')).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3));
+
+/* The board games act out what the rules say happened, by name. Every event has one method of its own, and nothing else answers to that name. */
+for (const [rules, screen] of [['trip', 'road'], ['ville', 'town']]) { const src = play(screen); for (const e of new Set([...play(rules).matchAll(/say\('(\w+)'/g)].map((m) => m[1]))) { if (e === 'end') continue; const hits = [...src.matchAll(new RegExp(`^  (?:async |get )?${e}\\(([^)]*)\\)`, 'gm'))].map((m) => m[1]); ok(`${screen}.js acts out "${e}", once`, [hits.length, hits.every((x) => !x || x.startsWith('{'))], [1, true]); } }
+
+/* A class that defines a method twice quietly keeps the last one. */
+for (const f of files) for (const [, name, body] of play(f).matchAll(/^(?:export )?class (\w+)[^\n]*\{\n([\s\S]*?)\n\}/gm)) { const seen = new Map(); for (const m of body.matchAll(/^  (?:async |static )?([\w$]+)\([^\n]*\) \{/gm)) seen.set(m[1], (seen.get(m[1]) || 0) + 1); ok(`${f}.js: ${name} defines each method once`, [...seen].filter(([, k]) => k > 1).map(([k]) => k), []); }
+
+/* The game sits on the site's own pages, so the site's styles reach into it. Nothing in the game may share a class name that the site styles by itself. */
+{ const classes = (s) => [...s.replace(/url\([^)]*\)|\/\*[\s\S]*?\*\//g, '').matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]), css = read('public/play/play.css').replace(/\/\*[\s\S]*?\*\//g, ''), ours = new Set([...css.matchAll(/([^{}]+)\{/g)].flatMap((m) => classes(m[1]))); for (const f of files) for (const m of play(f).matchAll(/class(?:Name)?(?:: | = )(['`])(.*?)\1/g)) for (const c of m[2].replace(/\$\{[^}]*\}/g, ' ').split(/\s+/)) if (/^[a-zA-Z][\w-]*$/.test(c)) ours.add(c);
+  const known = new Set(['.hint', '.hint b', '.lanes-box', '.lanes-box.dux', '.lanes-title', 'html:has(main.lanes)']), hits = []; for (const m of read('app/globals.css').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)) for (const sel of m[1].split(',').map((x) => x.trim())) { const c = classes(sel); if (c.length && c.every((x) => ours.has(x) || ['lanes', 'lanes-box', 'lanes-title'].includes(x)) && !known.has(sel)) hits.push(sel); } ok(`none of the game's ${ours.size} style names are styled by the site`, hits, []); ok('the check can see them', ours.size > 120 && ours.has('tabletop') && ours.has('bt-deck'), true); }
+console.log(bad ? `${bad} of ${n} FAILED` : `all ${n} name checks pass`); process.exit(bad ? 1 : 0);

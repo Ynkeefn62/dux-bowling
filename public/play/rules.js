@@ -8,10 +8,14 @@
  *   newGame(cfg)            cfg: { form, mode, seed, players: [{ id, name, ... }], frames: 10 | 5, holes: 9 | 18, rack }
  *   pick(state, mask)       choose the pins to shoot at (Practice, and the caller in S.P.A.R.E.)
  *   ball(state, result)     result: { standing, wood, gutter }. Returns { state, events }
+ *   move(state, [name, ..]) a decision in one of the board games (trip.js, ville.js). Returns { state, events }
  *   board(state)            everything a scoreboard needs
  *   replay(cfg, log)        the state after a saved list of balls
  */
 import { FORMS, count, has, isSplit, leafName, list, maskOf, worth } from './forms.js';
+import { mix, rng, shuffle } from './luck.js';
+import * as trip from './trip.js';
+import * as ville from './ville.js';
 
 export const MODES = {
   standard: { name: 'Standard', line: 'The real rules.' },
@@ -20,15 +24,18 @@ export const MODES = {
   spare: { name: 'S.P.A.R.E.', line: 'Call your shot, make it, and everyone else has to match.', min: 2 },
   derby: { name: 'Strike Derby', line: 'Ten balls. Every strike earns one more.' },
   golf: { name: 'Golf', line: 'Random pins. Fewest rolls wins.' },
+  notap: { name: 'No tap', line: 'Close enough counts as all ten.' },
+  trip: { name: 'Road Trip', line: 'Bowl to drive, buy up the alleys, and charge rivals who pull in.', min: 2, board: trip },
+  ville: { name: 'Duxville', line: 'Two balls pick what the town makes. Trade, build, and race to ten pins.', min: 2, max: 4, board: ville },
 };
 Object.setPrototypeOf(MODES, null);
 export const MODE_KEYS = Object.keys(MODES);
+/** Can this game be played with these pins? No tap needs a full ten, and the board games set six. */
+export const fits = (form, mode) => (mode === 'notap' ? FORMS[form].n === 10 : !MODES[mode].board || FORMS[form].n >= 6);
+/** Games scored frame by frame, and games on a board where bowling is the dice. */
+export const framed = (mode) => mode === 'standard' || mode === 'notap', boarded = (mode) => !!MODES[mode]?.board;
 export const MAX_PLAYERS = 6;
 export const GOLF_LIMIT = 6; // pins still up after this many rolls: pick up, and take one more
-
-/* ------------------------------------------------------------------ a small, repeatable shuffle */
-const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-const mix = (...n) => n.reduce((h, x) => Math.imul(h ^ (x + 0x9e3779b9), 0x85ebca6b) >>> 0, 0x1234567);
 
 /* ------------------------------------------------------------------ building the racks a game sets */
 /** `size` pins that sit near each other when tight is 1, anywhere at all when it is 0. */
@@ -57,18 +64,24 @@ export function huntRound(form, seed, round) {
   return { waves, balls: round <= 3 ? 2 : 1, need: [6, 6, 7, 7, 8, 8, 9, 9, 10][Math.min(8, round - 1)], each: [500, 500, 800, 800, 1000, 1000, 1500, 1500, 2000][Math.min(8, round - 1)] };
 }
 export const PERFECT = 10000;
+/** The pins a board game sets for its next ball: six at random, one on its own, or the lot. */
+function rackFor(s, what) { const f = FORMS[s.form], order = shuffle(f.spots.map((_, i) => i), rng(mix(s.seed, s.racks, 606))); return what === 'all' ? f.all : maskOf(order.slice(0, what === 'one' ? 1 : 6)); }
+/** Board games: whose turn it is now, what for, and which pins are up. */
+function seat(s) { const w = MODES[s.mode].board.want(s.g); if (w.over) { s.phase = 'over'; s.winners = w.winners; return; } s.turn = w.who; s.need = w.roll || w.act; s.phase = w.roll ? 'bowl' : 'act'; s.set = rackFor(s, w.roll || 'six'); s.fresh = true; }
 
 /* ------------------------------------------------------------------ starting */
 export function newGame(cfg) {
-  const f = FORMS[cfg.form], mode = MODES[cfg.mode] ? cfg.mode : 'standard', s = {
+  const f = FORMS[cfg.form], mode = MODES[cfg.mode] && fits(cfg.form, cfg.mode) ? cfg.mode : 'standard', s = {
     v: 1, form: f.key, mode, seed: cfg.seed >>> 0, frames: cfg.frames === 5 ? 5 : 10, holes: cfg.holes === 18 ? 18 : 9,
-    players: cfg.players.slice(0, MODES[mode].solo ? 1 : MAX_PLAYERS), p: [], turn: 0, set: f.all, wood: [], fresh: true, phase: 'bowl', balls: 0, winners: null,
+    players: cfg.players.slice(0, MODES[mode].solo ? 1 : MODES[mode].max || MAX_PLAYERS), p: [], turn: 0, set: f.all, wood: [], fresh: true, phase: 'bowl', balls: 0, winners: null,
   };
-  s.p = s.players.map(() => ({ standard: { frames: [[]], set: f.all, pts: 0 }, practice: { made: 0, tries: 0, log: [] }, hunt: { round: 1, score: 0, hits: 0, wave: 0, ball: 0, out: false, log: [] }, spare: { letters: 0, out: false }, derby: { left: 10, pts: 0, log: [] }, golf: { card: [], now: 0 } })[mode]);
+  s.p = s.players.map(() => ({ standard: { frames: [[]], set: f.all, pts: 0 }, notap: { frames: [[]] }, trip: { balls: 0, pins: 0 }, ville: { balls: 0, pins: 0 }, practice: { made: 0, tries: 0, log: [] }, hunt: { round: 1, score: 0, hits: 0, wave: 0, ball: 0, out: false, log: [] }, spare: { letters: 0, out: false }, derby: { left: 10, pts: 0, log: [] }, golf: { card: [], now: 0 } })[mode]);
   if (mode === 'practice') { s.rack = cfg.rack || f.all; s.set = s.rack; s.phase = cfg.rack ? 'bowl' : 'pick'; }
   if (mode === 'spare') { s.phase = 'pick'; s.call = { by: 0, rack: 0, set: false }; }
   if (mode === 'golf') { s.hole = 0; s.set = hole(s.form, s.seed, 0); }
   if (mode === 'hunt') s.set = huntRound(s.form, s.seed, 1).waves[0];
+  if (mode === 'notap') s.tap = [7, 8, 9].includes(cfg.tap) ? cfg.tap : 9;
+  if (boarded(mode)) { s.racks = 0; s.turns = [0, 15, 25].includes(cfg.turns) ? cfg.turns : 15; s.goal = cfg.goal === 7 ? 7 : 10; s.g = MODES[mode].board.start({ players: s.players.length, seed: s.seed, form: s.form, turns: s.turns, goal: s.goal }); seat(s); }
   return s;
 }
 
@@ -117,14 +130,14 @@ export function pick(state, mask) {
 }
 
 export function ball(state, r) {
-  const s = structuredClone(state), f = FORMS[s.form], me = s.p[s.turn], events = [], set = s.set, up = r.standing & set, down = set & ~up, clear = !up;
+  const s = structuredClone(state), f = FORMS[s.form], me = s.p[s.turn], events = [], set = s.set, up = r.standing & set, near = s.mode === 'notap' && up > 0 && count(up) <= f.n - s.tap, down = near ? set : set & ~up, clear = near || !up; // near: no tap, and that's close enough
   if (s.phase !== 'bowl') return { state: s, events };
   s.balls++; s.fresh = true; s.wood = [];
   const say = (k, x) => events.push({ k, who: s.turn, ...x }), keep = () => { s.set = up; s.fresh = false; s.wood = f.wood ? r.wood || [] : []; }, rack = (m) => { s.set = m; };
   if (r.gutter) say('gutter'); else if (!down) say('nothing');
   const from = s.turn;
-  ({ standard, practice, hunt, spare, derby, golf })[s.mode]();
-  if (s.phase === 'over') finish(); s.last = { who: from, set, down, gutter: !!r.gutter, left: up };
+  ({ standard, practice, hunt, spare, derby, golf, notap: standard, trip: onBoard, ville: onBoard })[s.mode]();
+  if (s.phase === 'over') finish(); s.last = { who: from, set, down: set & ~up, gutter: !!r.gutter, left: up };
   return { state: s, events };
 
   function passTurn(ok = () => true) { for (let k = 1; k <= s.players.length; k++) { const n = (s.turn + k) % s.players.length; if (ok(n)) { const round = n <= s.turn; s.turn = n; return round; } } return true; }
@@ -133,7 +146,7 @@ export function ball(state, r) {
     if (s.form === 'ninepin') return nine(); if (s.form === 'texas9') return texas();
     const i = me.frames.length - 1, fr = me.frames[i], last = i === s.frames - 1; fr.push({ s: set, d: down });
     const n = fr.length, own = total(fr, s.form), k = tryAt(fr, n - 1);
-    if (clear) say(...(k === 1 ? ['strike', { row: streak(me.frames) }] : k === 2 ? ['spare', { leaf: leafName(s.form, set) }] : ['ten']));
+    if (clear) say(...(k === 1 ? ['strike', { row: streak(me.frames) }] : k === 2 ? ['spare', { leaf: leafName(s.form, set) }] : ['ten', {}]).map((x, i) => (i && near ? { ...x, near: f.n - count(up) } : x)));
     else if (n === 1) say(isSplit(s.form, up) ? 'split' : 'count', { n: worth(s.form, down), leaf: leafName(s.form, up) }); else if (down) say('count', { n: worth(s.form, down) });
     const done = last ? lastDone(s.form, fr) : own === f.full || n === f.balls;
     if (!done) { if (clear) rack(f.all); else keep(); return; }
@@ -156,6 +169,7 @@ export function ball(state, r) {
     if (i === s.frames - 1) me.done = true; else me.frames.push([]);
     passTurn((k) => !s.p[k].done); rack(s.p[s.turn].set); s.fresh = s.players.length > 1 || s.set === f.all; if (s.p.every((x) => x.done)) s.phase = 'over';
   }
+  function onBoard() { const n = count(down), miss = s.need === 'six' && !n; me.balls++; me.pins += n; MODES[s.mode].board.rolled(s.g, n, clear, say); if (miss) { keep(); s.need = 'zero'; s.phase = 'act'; } else { s.racks++; seat(s); } } // nothing fell: the same six are still up, in case they'd rather bowl again
   function practice() { me.tries++; if (clear) me.made++; me.log.push(clear); if (me.log.length > 60) me.log.shift(); say(clear ? 'made' : 'missed', { n: count(down), of: count(set) }); rack(s.rack); }
   function derby() {
     const hit = clear || (s.form === 'texas9' && up === 1 << f.king);
@@ -196,13 +210,21 @@ export function ball(state, r) {
   }
   function finish() { if (!s.winners) { const t = s.p.map((x, k) => scoreOf(s, k)), best = s.mode === 'golf' ? Math.min(...t) : Math.max(...t); s.winners = t.map((x, k) => k).filter((k) => t[k] === best); } say('over', { winners: s.winners }); }
 }
+/** A decision in a board game: a short word and a few whole numbers. The rules throw out anything that isn't allowed. */
+export const cleanMove = (d) => (Array.isArray(d) && /^[a-z]{2,8}$/.test(d[0]) ? [d[0], ...d.slice(1, 9).map((n) => (Number.isSafeInteger(n) ? n : 0))] : null);
+/** A decision in a board game: buy, build, trade, pass. act: [name, ...numbers]. Anything that isn't allowed changes nothing. */
+export function move(state, act) {
+  const s = structuredClone(state), events = []; if (s.phase !== 'act' || !Array.isArray(act)) return { state: s, events }; const who = s.turn, again = act[0] === 'again' && s.need === 'zero'; if (act[0] === 'luck' && s.need === 'zero') s.racks++;
+  MODES[s.mode].board.move(s.g, act, (k, x) => events.push({ k, who, ...x })); if (again) { s.need = 'six'; s.phase = 'bowl'; s.fresh = false; } else if (s.need !== 'zero' || s.g.step !== 'zero') seat(s); return { state: s, events };
+}
 /** Strikes in a row, up to and including the ball just rolled. */
 function streak(frames) { let n = 0; for (let j = frames.length - 1; j >= 0; j--) for (let fr = frames[j], i = fr.length - 1; i >= 0; i--) { if (fr[i].s & ~fr[i].d || tryAt(fr, i) > 1) return n; n++; } return n; }
 
 /* ------------------------------------------------------------------ reading the score */
 export function scoreOf(s, k) {
   const m = s.p[k];
-  if (s.mode === 'standard') return s.form === 'ninepin' ? (m.log || []).reduce((a, b) => a + count(b.d), 0) : s.form === 'texas9' ? m.pts : soFar(s.form, m.frames, s.frames);
+  if (framed(s.mode)) return s.form === 'ninepin' ? (m.log || []).reduce((a, b) => a + count(b.d), 0) : s.form === 'texas9' ? m.pts : soFar(s.form, m.frames, s.frames);
+  if (s.mode === 'trip') return trip.worthOf(s.g, k); if (s.mode === 'ville') return ville.pinsOf(s.g, k);
   return { practice: m.made, hunt: m.score, spare: m.letters, derby: m.pts, golf: (m.card || []).reduce((a, b) => a + b, 0) + (m.now || 0) }[s.mode];
 }
 /** One ball as it is written on a score sheet. */
@@ -216,34 +238,37 @@ export function mark(form, fr, i) {
 export function board(s) {
   const f = FORMS[s.form], rows = s.players.map((pl, k) => {
     const m = s.p[k], row = { name: pl.name, up: s.phase !== 'over' && s.turn === k, out: !!m.out, won: !!s.winners?.includes(k), total: scoreOf(s, k), cells: [] };
-    if (s.mode === 'standard' && s.form !== 'ninepin') { const t = s.form === 'texas9' ? null : frameTotals(s.form, m.frames, s.frames); let run = 0; for (let i = 0; i < s.frames; i++) { const fr = m.frames[i] || [], split = fr.length > 0 && fr[0].s === f.all && isSplit(s.form, fr[0].s & ~fr[0].d); if (!t) run += fr.reduce((a, b) => a + (b.pts || 0), 0); row.cells.push({ marks: fr.map((b, j) => (t ? mark(s.form, fr, j) : b.pts ? String(b.pts) : '·')), sum: t ? t[i] : fr.length ? run : null, split, on: row.up && i === m.frames.length - 1 }); } }
+    if (framed(s.mode) && s.form !== 'ninepin') { const t = s.form === 'texas9' ? null : frameTotals(s.form, m.frames, s.frames); let run = 0; for (let i = 0; i < s.frames; i++) { const fr = m.frames[i] || [], split = fr.length > 0 && fr[0].s === f.all && isSplit(s.form, fr[0].s & ~fr[0].d); if (!t) run += fr.reduce((a, b) => a + (b.pts || 0), 0); row.cells.push({ marks: fr.map((b, j) => (t ? mark(s.form, fr, j) : b.pts ? String(b.pts) : '·')), sum: t ? t[i] : fr.length ? run : null, split, on: row.up && i === m.frames.length - 1 }); } }
     if (s.mode === 'standard' && s.form === 'ninepin') { const N = throwsIn(s), log = m.log || []; for (let i = 0; i < N / VISIT; i++) { const part = log.slice(i * VISIT, (i + 1) * VISIT); row.cells.push({ marks: [], sum: part.length ? part.reduce((a, b) => a + count(b.d), 0) : null, on: row.up && Math.floor(log.length / VISIT) === i, clearing: i >= N / VISIT / 2 }); } row.sub = `${log.length} of ${N}`; }
     if (s.mode === 'golf') for (let i = 0; i < s.holes; i++) { const g = m.card[i], P = par(s.form, hole(s.form, s.seed, i)); row.cells.push({ marks: [], sum: g ?? (row.up && i === s.hole && m.now ? m.now : null), par: P, vs: g === undefined ? null : g - P, on: row.up && i === s.hole }); }
     if (s.mode === 'golf') row.vs = m.card.reduce((a, g, i) => a + g - par(s.form, hole(s.form, s.seed, i)), 0);
     if (s.mode === 'derby') { row.cells = m.log.slice(-12).map((x) => ({ marks: [x ? 'X' : '–'] })); row.sub = s.sudden ? (s.sudden.alive.includes(k) ? 'Sudden death' : '') : `${m.left} left`; }
     if (s.mode === 'spare') { row.letters = 'SPARE'.slice(0, m.letters); row.role = s.phase !== 'over' && s.call ? (s.call.by === k ? 'Calling' : s.turn === k ? 'Matching' : '') : ''; }
     if (s.mode === 'hunt') { const R = huntRound(s.form, s.seed, m.round); row.hits = m.hits; row.need = R.need; row.sub = m.out ? `Out in round ${m.round}` : `Round ${m.round}`; row.balls = R.balls - m.ball; row.wave = m.wave; row.waves = R.waves.length; }
+    if (s.mode === 'trip') { const g = s.g; row.out = !!g.out[k]; row.total = row.out ? 'Out' : money(row.total); row.sub = row.out ? 'Out of gas' : `${money(g.cash[k])} cash, ${trip.mine(g, k).length} ${trip.mine(g, k).length === 1 ? 'place' : 'places'}`; }
+    if (s.mode === 'ville') { const g = s.g, n = ville.alleys(g, k), signs = n.filter((c) => ville.signed(g, c)).length; row.sub = [`${n.length} ${n.length === 1 ? 'alley' : 'alleys'}`, signs && `${signs} neon`, g.longest === k && 'longest lane', g.trophy[k] && `${g.trophy[k]} ${g.trophy[k] === 1 ? 'trophy' : 'trophies'}`].filter(Boolean).join(', '); }
     if (s.mode === 'practice') { row.sub = m.tries ? `${m.made} of ${m.tries}` : ''; row.cells = m.log.slice(-10).map((x) => ({ marks: [x ? '✓' : '–'] })); row.total = m.tries ? Math.round((100 * m.made) / m.tries) + '%' : '0%'; }
     return row;
   });
-  const sub = { standard: s.form === 'ninepin' ? 'Total pins' : `${s.frames} frames`, practice: 'Success rate', hunt: 'Points', spare: 'Spell it and you are out', derby: 'Strikes', golf: `${s.holes} holes, fewest rolls wins` }[s.mode];
-  return { title: s.mode === 'standard' ? f.name : MODES[s.mode].name, form: f.name, sub, rows, cols: s.mode === 'golf' ? s.holes : s.mode === 'standard' ? (s.form === 'ninepin' ? throwsIn(s) / VISIT : s.frames) : 0 };
+  const sub = { standard: s.form === 'ninepin' ? 'Total pins' : `${s.frames} frames`, practice: 'Success rate', hunt: 'Points', spare: 'Spell it and you are out', derby: 'Strikes', golf: `${s.holes} holes, fewest rolls wins`, notap: `${s.tap} counts as all ten`, trip: s.turns ? `Turn ${s.g?.round} of ${s.turns}` : 'Last one driving', ville: `First to ${s.goal} pins` }[s.mode];
+  return { title: s.mode === 'standard' ? f.name : s.mode === 'notap' ? `${s.tap}-pin no tap` : MODES[s.mode].name, form: f.name, sub, rows, cols: s.mode === 'golf' ? s.holes : framed(s.mode) ? (s.form === 'ninepin' ? throwsIn(s) / VISIT : s.frames) : 0 };
 }
 /** Which ball of the turn this is, for "Ball 2 of 3". */
 export function ballNow(s) {
   const f = FORMS[s.form], m = s.p[s.turn]; if (s.phase !== 'bowl') return null;
   if (s.mode === 'standard' && s.form === 'ninepin') { const n = (m.log || []).length, N = throwsIn(s); return { n: n + 1, of: N, label: n >= N / 2 ? 'Clearing' : 'Full rack' }; }
-  if (s.mode === 'standard') { const fr = m.frames.at(-1), last = m.frames.length === s.frames; return { n: fr.length + 1, of: s.form === 'texas9' ? 2 : last ? 3 : f.balls, frame: m.frames.length }; }
+  if (framed(s.mode)) { const fr = m.frames.at(-1), last = m.frames.length === s.frames; return { n: fr.length + 1, of: s.form === 'texas9' ? 2 : last ? 3 : f.balls, frame: m.frames.length }; }
   if (s.mode === 'golf') return { n: m.now + 1, of: GOLF_LIMIT, hole: s.hole + 1, par: par(s.form, hole(s.form, s.seed, s.hole)) };
   if (s.mode === 'hunt') { const R = huntRound(s.form, s.seed, m.round); return { n: m.ball + 1, of: R.balls, round: m.round, wave: m.wave + 1, waves: R.waves.length }; }
-  if (s.mode === 'derby') return { n: 1, of: 1, left: m.left }; return { n: 1, of: 1 };
+  if (s.mode === 'derby') return { n: 1, of: 1, left: m.left }; if (s.mode === 'ville') return { n: s.g.first ? 2 : 1, of: 2, need: s.need }; return { n: 1, of: 1, need: s.need };
 }
+export const money = (n) => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US');
 export const golfName = (got, p) => (got === 1 ? 'Hole in one' : got > GOLF_LIMIT ? 'Pick up' : { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' }[got - p] || `${got - p} over`);
 
-/** Rebuild a game from its settings and its list of balls: { st: pins left standing, g: 1 if gutter } or { pick: mask }. */
+/** Rebuild a game from its settings and its list of balls: { st: pins left standing, g: 1 if gutter }, { pick: mask } or { do: [name, ...numbers] }. */
 export function replay(cfg, log) {
   let s = newGame(cfg); const seen = [];
-  for (const e of log) { if (s.phase === 'over') break; if (e.pick !== undefined) s = pick(s, e.pick); else { const r = ball(s, { standing: e.st & s.set, gutter: !!e.g, wood: [] }); s = r.state; seen.push(...r.events); } }
+  for (const e of log) { if (s.phase === 'over') break; if (e.pick !== undefined) s = pick(s, e.pick); else if (e.do) { const r = move(s, e.do); s = r.state; seen.push(...r.events); } else { const r = ball(s, { standing: e.st & s.set, gutter: !!e.g, wood: [] }); s = r.state; seen.push(...r.events); } }
   return { state: s, events: seen };
 }
 /** End now: Practice whenever you like, anything else counts as unfinished. */

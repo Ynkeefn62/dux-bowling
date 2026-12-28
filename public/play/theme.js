@@ -104,8 +104,10 @@ export function drawAd(c, W, H, ad) {
   else {
     c.fillStyle = ad.accent || C.ember; if (tall) c.fillRect(0, H * 0.86, W, H * 0.14); else c.fillRect(0, 0, W * 0.035, H);
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = ad.ink || C.navy; const mid = tall ? W / 2 : W * 0.5 + W * 0.0175, room = W - pad * 2.6;
-    const lines = tall ? wrap(c, ad.name, room, W * 0.17) : [ad.name], s = Math.min(...lines.map((l) => fit(c, l, (n) => `${n}px ${SOLID}`, room, tall ? W * 0.17 : H * 0.36))); c.font = `${s}px ${SOLID}`; const top = (tall ? H * 0.42 : H * (ad.line ? 0.42 : 0.53)) - ((lines.length - 1) * s * 1.1) / 2; lines.forEach((l, i) => c.fillText(l, mid, top + i * s * 1.1));
-    if (ad.line) { const sub = tall ? wrap(c, ad.line, room, W * 0.075, 'n') : [ad.line], z = Math.min(...sub.map((l) => fit(c, l, (n) => `700 ${n}px ${READ}`, room, tall ? W * 0.082 : H * 0.17))); c.font = `700 ${z}px ${READ}`; c.globalAlpha = 0.82; sub.forEach((l, i) => c.fillText(l, mid, (tall ? H * 0.66 : H * 0.74) + i * z * 1.2)); c.globalAlpha = 1; }
+    const lines = tall ? wrap(c, ad.name, room, W * 0.17) : [ad.name], sub = !ad.line ? [] : tall ? wrap(c, ad.line, room, W * 0.075, 'n') : [ad.line]; let s = Math.min(...lines.map((l) => fit(c, l, (n) => `${n}px ${SOLID}`, room, tall ? W * 0.17 : H * 0.36))); const z = sub.length ? Math.min(...sub.map((l) => fit(c, l, (n) => `700 ${n}px ${READ}`, room, tall ? W * 0.082 : H * 0.17))) : 0, under = z * (sub.length * 1.2 + 0.7);
+    if (tall) s = Math.min(s, (H * 0.76 - under) / (lines.length * 1.1)); // a long name and its line share the space above the stripe
+    const top = tall ? (H * 0.86 - lines.length * s * 1.1 - under) / 2 + s * 0.55 : H * (ad.line ? 0.42 : 0.53), low = tall ? top + (lines.length - 0.5) * s * 1.1 + z * 1.3 : H * 0.74; c.font = `${s}px ${SOLID}`; lines.forEach((l, i) => c.fillText(l, mid, top + i * s * 1.1));
+    if (sub.length) { c.font = `700 ${z}px ${READ}`; c.globalAlpha = 0.82; sub.forEach((l, i) => c.fillText(l, mid, low + i * z * 1.2)); c.globalAlpha = 1; }
   }
   if (!ad.house) { const z = Math.max(9, Math.min(W, H) * 0.085); c.font = `700 ${z}px ${READ}`; c.textAlign = 'right'; c.textBaseline = 'top'; const w = c.measureText('Sponsor').width; c.fillStyle = 'rgba(10,14,30,.62)'; c.fillRect(W - w - z * 1.1, 0, w + z * 1.1, z * 1.6); c.fillStyle = '#fff'; c.fillText('Sponsor', W - z * 0.5, z * 0.3); }
   c.restore();
@@ -118,7 +120,7 @@ export function drawMonitor(c, W, H, { n, title, rows, mine, idle, ad, theme }) 
   const T = THEMES[theme]; c.fillStyle = '#0a0f22'; c.fillRect(0, 0, W, H);
   if (idle) { if (ad) drawAd(c, W, H, ad); else { c.fillStyle = C.orange; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `${H * 0.4}px ${STRIPE}`; c.fillText('DUX', W / 2, H * 0.46); c.fillStyle = '#8b93b8'; c.font = `700 ${H * 0.1}px ${READ}`; c.fillText('Lane ' + n + ' is open', W / 2, H * 0.78); } return; }
   c.fillStyle = mine ? T.mine : '#26315a'; c.fillRect(0, 0, W, H * 0.2); c.fillStyle = mine ? '#241006' : C.cream; c.textBaseline = 'middle'; c.textAlign = 'left'; c.font = `${H * 0.125}px ${SOLID}`; c.fillText(String(n), W * 0.03, H * 0.108); c.textAlign = 'right'; fit(c, title, (s) => `700 ${s}px ${READ}`, W * 0.8, H * 0.12); c.fillText(title, W * 0.97, H * 0.106);
-  const show = rows.slice(0, 3), up = show.findIndex((r) => r.up), rh = (H * 0.78) / Math.max(2, show.length);
+  const from = Math.max(0, Math.min(rows.length - 3, rows.findIndex((r) => r.up) - 1)), show = rows.slice(from, from + 3), up = show.findIndex((r) => r.up), rh = (H * 0.78) / Math.max(2, show.length);
   show.forEach((r, i) => {
     const y = H * 0.21 + i * rh; if (i === up) { c.fillStyle = 'rgba(232,131,74,.18)'; c.fillRect(0, y, W, rh); c.fillStyle = C.orange; c.fillRect(0, y, W * 0.014, rh); }
     c.textAlign = 'left'; c.fillStyle = r.out ? '#59618a' : C.paper; fit(c, r.name, (s) => `700 ${s}px ${READ}`, W * 0.56, Math.min(rh * 0.42, H * 0.17)); c.fillText(r.name, W * 0.04, y + rh * (r.tail ? 0.34 : 0.5));

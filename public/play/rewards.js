@@ -4,7 +4,7 @@
  * toward an account.
  */
 import { FORMS, FORM_KEYS, count, isSplit, maskOf, worth } from './forms.js';
-import { MODE_KEYS, ball, hole, newGame, par, pick, replay, scoreOf } from './rules.js';
+import { MODE_KEYS, ball, boarded, hole, move, newGame, par, pick, replay, scoreOf } from './rules.js';
 
 /** Balls. need: how you get it: free, a level, an award, or something bought in the shop (merch). */
 export const BALLS = [
@@ -51,6 +51,10 @@ export const AWARDS = [
   { id: 'letters', name: 'Letter perfect', line: 'Win S.P.A.R.E. without a letter' },
   { id: 'underpar', name: 'Under par', line: 'Finish nine or more holes under par' },
   { id: 'ace', name: 'Hole in one', line: 'Clear a golf hole with one ball' },
+  { id: 'near', name: 'Close enough', line: 'Score 150 or more in a no-tap game' },
+  { id: 'road', name: 'King of the road', line: 'Win a Road Trip' },
+  { id: 'jackpot', name: 'Jackpot', line: 'Win the strike pot on a Road Trip' },
+  { id: 'mayor', name: 'Mayor of Duxville', line: 'Win a game of Duxville' },
   { id: 'party', name: 'House party', line: 'Finish a game with four or more bowlers' },
   { id: 'far', name: 'Long distance', line: 'Finish a game with a friend on another phone' },
   { id: 'big', name: 'Big screen', line: 'Finish a game on a TV' },
@@ -65,7 +69,7 @@ export function levelOf(points) { let l = 1; while (l < 99 && points >= need(l +
 export const blank = () => ({ v: 1, points: 0, games: 0, balls: 0, pins: 0, strikes: 0, spares: 0, swings: 0, forms: {}, modes: {}, best: {}, awards: {}, given: [] });
 
 /** Clean up whatever was saved on this device. */
-export function mend(s) { const b = blank(); if (!s || typeof s !== 'object') return b; for (const k of ['points', 'games', 'balls', 'pins', 'strikes', 'spares', 'swings']) b[k] = Math.max(0, Math.min(1e9, Math.round(+s[k]) || 0)); for (const f of FORM_KEYS) if (+s.forms?.[f] > 0) b.forms[f] = Math.round(+s.forms[f]); for (const m of MODE_KEYS) if (+s.modes?.[m] > 0) b.modes[m] = Math.round(+s.modes[m]); for (const [k, v] of Object.entries(s.best || {})) if (/^[a-z0-9]{2,12}:[a-z]{2,10}(5)?$/.test(k) && Number.isFinite(+v)) b.best[k] = Math.round(+v); for (const a of AWARDS) if (s.awards?.[a.id]) b.awards[a.id] = +s.awards[a.id] || 1; b.given = (Array.isArray(s.given) ? s.given : []).filter((x) => typeof x === 'string').slice(0, 60); return b; }
+export function mend(s) { const b = blank(); if (!s || typeof s !== 'object') return b; for (const k of ['points', 'games', 'balls', 'pins', 'strikes', 'spares', 'swings']) b[k] = Math.max(0, Math.min(1e9, Math.round(+s[k]) || 0)); for (const f of FORM_KEYS) if (+s.forms?.[f] > 0) b.forms[f] = Math.round(+s.forms[f]); for (const m of MODE_KEYS) if (+s.modes?.[m] > 0) b.modes[m] = Math.round(+s.modes[m]); for (const [k, v] of Object.entries(s.best || {})) if (/^[a-z0-9]{2,12}:[a-z]{2,10}\d{0,2}$/.test(k) && Number.isFinite(+v)) b.best[k] = Math.round(+v); for (const a of AWARDS) if (s.awards?.[a.id]) b.awards[a.id] = +s.awards[a.id] || 1; b.given = (Array.isArray(s.given) ? s.given : []).filter((x) => typeof x === 'string').slice(0, 60); return b; }
 
 /**
  * Go over a finished game for one bowler and add it to their record.
@@ -76,9 +80,9 @@ export function review(stats, game, seat, how = {}, now = Date.now()) {
   const s = mend(stats), { state } = replay(game, game.log), form = game.form, f = FORMS[form], mine = [], P = game.players.length, fresh = [], win = (id) => { if (!s.awards[id]) { s.awards[id] = now; fresh.push(id); } };
   if (state.phase !== 'over' && game.mode !== 'practice') return { stats: s, fresh, points: 0, summary: null };
   // My balls, with what was standing before each one.
-  { let st = newGame(game); for (const e of game.log) { const was = st; if (e.pick !== undefined) { st = pick(st, e.pick); continue; } st = ball(st, { standing: e.st & st.set, gutter: !!e.g, wood: [] }).state; if (was.turn === seat && was.phase === 'bowl') mine.push({ set: was.set, down: was.set & ~e.st, k: was.fresh ? 1 : (mine.at(-1)?.k || 0) + 1 }); } } // k: which try at that rack. All nine is all nine whenever it happens
-  let row = 0, top = 0, strikes = 0, spares = 0, pins = 0, last = 0; for (const b of mine) { const n = count(b.down); pins += n; const clear = b.down === b.set; if (b.set === f.all && (b.k === 1 || f.n === 9)) { if (clear) { strikes++; row++; top = Math.max(top, row); } else row = 0; } else if (clear && !(b.k > 2 && f.balls === 3 && game.mode === 'standard')) { spares++; if (last === f.all && isSplit(form, b.set)) win('split'); if (last === f.all && form !== 'fivepin' && b.set === maskOf([6, 9]) && f.n === 10) win('seventen'); } last = b.set; if (form === 'texas9' && b.set === f.all && (b.set & ~b.down) === 1 << f.king) win('twelve'); }
-  const score = scoreOf(state, seat), full = game.mode === 'standard' && state.frames === 10, key = `${form}:${game.mode}${game.mode === 'standard' && !full ? '5' : ''}`, better = game.mode === 'golf' || game.mode === 'spare' ? (a, b) => a < b : (a, b) => a > b, was = s.best[key], record = game.mode !== 'practice' && game.mode !== 'spare' && (was === undefined || better(score, was)); if (record) s.best[key] = score;
+  { let st = newGame(game); for (const e of game.log) { const was = st; if (e.pick !== undefined) { st = pick(st, e.pick); continue; } if (e.do) { st = move(st, e.do).state; continue; } st = ball(st, { standing: e.st & st.set, gutter: !!e.g, wood: [] }).state; if (was.turn === seat && was.phase === 'bowl') mine.push({ set: was.set, down: was.set & ~e.st, k: was.fresh ? 1 : (mine.at(-1)?.k || 0) + 1 }); } } // k: which try at that rack. All nine is all nine whenever it happens
+  let row = 0, top = 0, strikes = 0, spares = 0, pins = 0, last = 0; for (const b of mine) { const n = count(b.down); pins += n; const clear = b.down === b.set; if (b.set === f.all && (b.k === 1 || f.n === 9)) { if (clear) { strikes++; row++; top = Math.max(top, row); } else row = 0; } else if (clear && !boarded(game.mode) && !(b.k > 2 && f.balls === 3 && ['standard', 'notap'].includes(game.mode))) { spares++; if (last === f.all && isSplit(form, b.set)) win('split'); if (last === f.all && form !== 'fivepin' && b.set === maskOf([6, 9]) && f.n === 10) win('seventen'); } last = b.set; if (form === 'texas9' && b.set === f.all && (b.set & ~b.down) === 1 << f.king) win('twelve'); }
+  const score = scoreOf(state, seat), full = game.mode === 'standard' && state.frames === 10, key = `${form}:${game.mode}${{ standard: full ? '' : '5', notap: state.tap, trip: state.turns || '' }[game.mode] ?? ''}`, better = game.mode === 'golf' || game.mode === 'spare' ? (a, b) => a < b : (a, b) => a > b, was = s.best[key], record = !['practice', 'spare', 'ville'].includes(game.mode) && !(game.mode === 'trip' && !state.turns) && (was === undefined || better(score, was)); if (record) s.best[key] = score;
   s.games++; s.balls += mine.length; s.pins += pins; s.strikes += strikes; s.spares += spares; s.swings += Math.min(mine.length, Math.max(0, Math.round(+how.swings) || 0)); s.forms[form] = (s.forms[form] || 0) + 1; s.modes[game.mode] = (s.modes[game.mode] || 0) + 1;
   if (game.mode !== 'practice') win('first'); if (strikes) win('strike'); if (top >= 3) win('turkey'); if (top >= 6) win('sixpack');
   if (full && f.full && !['ninepin', 'texas9'].includes(form)) { const fr = state.p[seat].frames; if (score === f.full * 30) win('perfect'); if (fr.every((x) => x.slice(0, 2).reduce((a, b) => a + worth(form, b.d), 0) >= f.full)) win('clean'); if (['duckpin', 'rbduck', 'candlepin'].includes(form) && score >= 100) win('century'); if (['tenpin', 'fivepin'].includes(form) && score >= 200) win('twohundred'); }
@@ -86,9 +90,10 @@ export function review(stats, game, seat, how = {}, now = Date.now()) {
   if (game.mode === 'hunt') { if (state.p[seat].round >= 5) win('sharpeye'); if (state.p[seat].log.some((h) => h >= 10)) win('tenforten'); } if (game.mode === 'derby' && state.p[seat].log.filter(Boolean).length >= 5) win('derby');
   if (game.mode === 'spare' && P > 1 && state.winners?.includes(seat) && !state.p[seat].letters) win('letters');
   if (game.mode === 'golf') { const card = state.p[seat].card, vs = card.reduce((a, g, i) => a + g - par(form, hole(form, game.seed, i)), 0); if (card.length >= 9 && vs < 0) win('underpar'); if (card.includes(1)) win('ace'); }
+  const won = P > 1 && !!state.winners?.includes(seat); if (game.mode === 'notap' && score >= 150) win('near'); if (game.mode === 'trip' && won) win('road'); if (game.mode === 'trip' && strikes) win('jackpot'); if (game.mode === 'ville' && won) win('mayor');
   if (P >= 4) win('party'); if (how.far) win('far'); if (how.tv) win('big'); if (s.swings >= 50) win('arm'); if (s.pins >= 1000) win('thousand'); if (s.pins >= 10000) win('tenthousand');
   const points = Math.min(900, pins + strikes * 10 + spares * 5 + (game.mode === 'practice' ? 5 : 25)) + fresh.length * 50; s.points += points;
-  return { stats: s, fresh, points, summary: { score, strikes, spares, pins, row: top, record: record && was !== undefined, won: P > 1 && !!state.winners?.includes(seat) } };
+  return { stats: s, fresh, points, summary: { score, strikes, spares, pins, row: top, record: record && was !== undefined, won } };
 }
 
 /** Has this person got it? */

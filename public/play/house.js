@@ -6,7 +6,7 @@
  */
 import { Channel, DEV } from './net.js';
 import { FORMS, FORM_KEYS, has } from './forms.js';
-import { MODES, ball, board, newGame, pick } from './rules.js';
+import { MODES, ball, board, fits, framed, money, newGame, pick } from './rules.js';
 import { Cutouts, Extra } from './people.js';
 import { HOUSE, botThrow, guess } from './bots.js';
 import { LANES } from './alley.js';
@@ -23,7 +23,8 @@ const COLORS = ['#ff7a2f', '#6a2fa0', '#1d5fa3', '#d8372c', '#149a8c', '#17181b'
 const int = (v, a, b, d) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, Math.round(+v))) : d);
 
 /** What a lane's screen shows for each bowler. Marks for this frame go in the small line. */
-export function screenRows(st, names) { const b = board(st); return b.rows.map((r, i) => ({ name: names[i], up: r.up, out: r.out, won: r.won, total: st.mode === 'spare' ? r.letters || '·' : st.mode === 'golf' && r.total === 0 ? '·' : r.total, tail: r.sub || (r.cells.length && st.mode === 'standard' ? r.cells.slice(-10).map((c) => c.marks.join('')).filter(Boolean).slice(-3).join('  ') : '') })); }
+export function screenRows(st, names) { const b = board(st); return b.rows.map((r, i) => ({ name: names[i], up: r.up, out: r.out, won: r.won, total: st.mode === 'spare' ? r.letters || '·' : st.mode === 'golf' && r.total === 0 ? '·' : r.total, tail: r.sub || (r.cells.length && framed(st.mode) ? r.cells.slice(-10).map((c) => c.marks.join('')).filter(Boolean).slice(-3).join('  ') : '') })); }
+const sum = (mode, v) => { const n = int(v, 0, 99999, 0); return mode === 'trip' ? money(n) : n; };
 const heading = (form, mode) => (mode === 'standard' ? FORMS[form].name : `${MODES[mode].name}, ${FORMS[form].short.toLowerCase()}`);
 
 class House {
@@ -35,8 +36,8 @@ class House {
 
   /* ---- house bowlers */
   seatBots(i) {
-    const form = one(FORM_KEYS), mode = one(['standard', 'standard', 'standard', 'golf', 'derby', 'hunt']), n = mode === 'derby' || mode === 'hunt' ? 1 : one([1, 2, 2]), ids = Object.keys(STARTERS), names = []; while (names.length < n) { const x = one(HOUSE); if (!names.includes(x)) names.push(x); }
-    const l = { bot: true, form, mode, names, looks: names.map(() => starterRecipe(one(ids))), balls: names.map(() => ({ a: one(COLORS), b: one(COLORS), finish: one(['swirl', 'solid', 'sparkle', 'marble']) })), skill: one(['easy', 'good', 'good', 'pro']), st: newGame({ form, mode, seed: (Math.random() * 1e9) | 0, players: names.map((x) => ({ name: x })), frames: 10, holes: 9 }), wait: rnd(0.4, 7), ex: new Extra(this.alley, this.cut, i) };
+    const form = one(FORM_KEYS), kind = one(['standard', 'standard', 'standard', 'notap', 'golf', 'derby', 'hunt']), mode = fits(form, kind) ? kind : 'standard', n = mode === 'derby' || mode === 'hunt' ? 1 : one([1, 2, 2]), ids = Object.keys(STARTERS), names = []; while (names.length < n) { const x = one(HOUSE); if (!names.includes(x)) names.push(x); }
+    const l = { bot: true, form, mode, names, looks: names.map(() => starterRecipe(ids.splice((Math.random() * ids.length) | 0, 1)[0])), balls: names.map(() => ({ a: one(COLORS), b: one(COLORS), finish: one(['swirl', 'solid', 'sparkle', 'marble']) })), skill: one(['easy', 'good', 'good', 'pro']), st: newGame({ form, mode, seed: (Math.random() * 1e9) | 0, players: names.map((x) => ({ name: x })), frames: 10, holes: 9 }), wait: rnd(0.4, 7), ex: new Extra(this.alley, this.cut, i) };
     for (let k = 0, m = (Math.random() * 40) | 0; k < m && l.st.phase === 'bowl'; k++) l.st = this.guessBall(l).state; if (l.st.phase !== 'bowl') l.st = newGame({ form, mode, seed: 7, players: names.map((x) => ({ name: x })) }); // most lanes are already mid-game when you walk in
     this.lanes[i] = l; const lane = this.alley.lanes[i]; lane.setForm(form); lane.rack(l.st.set); this.dress(i); this.screen(i);
   }
@@ -77,7 +78,7 @@ class House {
       const dev = t.get(i), l = this.lanes[i]; if (i === this.alley.mine || dev === DEV) { if (l && i === this.alley.mine) this.drop(i); continue; }
       if (!dev || this.ours?.(dev)) { if (l && !l.bot) { this.drop(i); this.seatBots(i); } else if (!l) this.seatBots(i); continue; } // nobody there, or it's our own table still on its way over
       const m = w[dev], form = FORMS[m.form] ? m.form : null; if (!form) continue; const key = [dev, m.game, form, m.mode].join(); if (l && !l.bot && l.key === key) { l.ppl = m.ppl; continue; } this.drop(i);
-      const ppl = (Array.isArray(m.ppl) ? m.ppl : []).slice(0, 6), names = ppl.map((p) => NICKS[int(p?.n, 0, NICKS.length - 1, 0)]), L = (this.lanes[i] = { key, dev, form, mode: MODES[m.mode] ? m.mode : 'standard', names, looks: ppl.map((p) => normalizeRecipe(p?.look || {})), balls: ppl.map((p) => cleanBall(p?.ball)), up: int(m.up, 0, 5, 0), rows: names.map((n, k) => ({ name: n, total: int(m.tot?.[k], 0, 99999, 0), up: k === int(m.up, 0, 5, 0) })), todo: [], wait: 0, ex: new Extra(this.alley, this.cut, i) });
+      const ppl = (Array.isArray(m.ppl) ? m.ppl : []).slice(0, 6), names = ppl.map((p) => NICKS[int(p?.n, 0, NICKS.length - 1, 0)]), L = (this.lanes[i] = { key, dev, form, mode: MODES[m.mode] ? m.mode : 'standard', names, looks: ppl.map((p) => normalizeRecipe(p?.look || {})), balls: ppl.map((p) => cleanBall(p?.ball)), up: int(m.up, 0, 5, 0), rows: names.map((n, k) => ({ name: n, total: sum(m.mode, m.tot?.[k]), up: k === int(m.up, 0, 5, 0) })), todo: [], wait: 0, ex: new Extra(this.alley, this.cut, i) });
       const lane = this.alley.lanes[i]; lane.setForm(form); lane.rack(int(m.set, 0, FORMS[form].all, FORMS[form].all) & FORMS[form].all); this.dress(i); this.screen(i);
     }
   }
@@ -85,7 +86,7 @@ class House {
     const i = this.lanes.findIndex((l) => l && !l.bot && l.dev === from), l = this.lanes[i];
     if (m.t === 'cheer') { if (m.to === this.alley.mine && Number.isInteger(m.k) && CHEERS[m.k]) { const now = Date.now(), at = [...this.taken()].find(([, dev]) => dev === from)?.[0]; if (now - (this.quiet || 0) > 1500) { this.quiet = now; this.onCheer?.(m.k, at, l ? l.names[l.up] : 'Someone'); } } return; }
     if (!l || m.t !== 'ball') return; const all = FORMS[l.form].all, set = int(m.set, 0, all, all) & all, st = int(m.st, 0, all, 0) & set, k = int(m.k, 0, l.names.length - 1, 0), tot = Array.isArray(m.tot) ? m.tot : [], next = int(m.next, 0, l.names.length - 1, 0);
-    l.todo.push({ k, ball: sane(l.form, m.ball), set, st, first: m.f !== 0, next, then: int(m.then, 0, all, all) & all, rows: l.names.map((n, j) => ({ name: n, total: int(tot[j], 0, 99999, 0), up: j === next })) }); if (l.todo.length > 3) l.todo.splice(0, l.todo.length - 2);
+    l.todo.push({ k, ball: sane(l.form, m.ball), set, st, first: m.f !== 0, next, then: int(m.then, 0, all, all) & all, rows: l.names.map((n, j) => ({ name: n, total: sum(l.mode, tot[j]), up: j === next })) }); if (l.todo.length > 3) l.todo.splice(0, l.todo.length - 2);
   }
   dispose() { this.leave(); for (let i = 0; i < LANES; i++) this.drop(i); this.cut.dispose(); }
 }
